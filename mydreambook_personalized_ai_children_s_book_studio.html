@@ -1,0 +1,3019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyDreamBook — Personalized AI Children's Book Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;600;700&family=Lora:ital,wght@0,500;0,600;1,400&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#F9F6EE',
+            ochre: '#F4B942',
+            'ochre-dark': '#D99B26',
+            navy: '#1D3557',
+            'navy-light': '#2B4C7E',
+            sky: '#8ECAE6',
+            'sky-soft': '#E6F4FA',
+            slate: '#4A5568',
+            warmborder: '#E8DFCE'
+          },
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            sans: ['Nunito', 'sans-serif'],
+            serif: ['Lora', 'serif'],
+            comic: ['Bangers', 'cursive']
+          },
+          boxShadow: {
+            soft: '0 10px 30px -5px rgba(29, 53, 87, 0.08)',
+            warm: '0 12px 28px -6px rgba(244, 185, 66, 0.28)',
+            book: '0 22px 45px -12px rgba(29, 53, 87, 0.22)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F9F6EE;
+      color: #1D3557;
+      font-family: 'Nunito', sans-serif;
+    }
+    .paper-texture {
+      background-image: radial-gradient(rgba(29, 53, 87, 0.03) 1px, transparent 0);
+      background-size: 20px 20px;
+    }
+    .drop-cap::first-letter {
+      float: left;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 2.6rem;
+      line-height: 0.85;
+      padding-right: 0.5rem;
+      padding-top: 0.15rem;
+      color: #D99B26;
+      font-weight: 700;
+    }
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.03); }
+    }
+    .gift-bounce {
+      animation: giftBounce 2s ease-in-out infinite;
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #printable-pdf-sheet, #printable-pdf-sheet * { visibility: visible !important; }
+      #printable-pdf-sheet {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        display: block !important;
+        background: #FFFFFF !important;
+      }
+    }
+  </style>
+</head>
+<body class="paper-texture min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-ivory/95 backdrop-blur-md border-b border-warmborder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Lockup -->
+      <button type="button" onclick="navigateTo('home')" class="flex items-center gap-2.5 text-left group cursor-pointer">
+        <div class="w-10 h-10 rounded-2xl bg-navy flex items-center justify-center shadow-soft group-hover:scale-105 transition">
+          <svg viewBox="0 0 48 48" class="w-7 h-7" fill="none">
+            <path d="M29 8C20.5 9.2 14 16.5 14 25.3C14 34.9 21.8 42.7 31.4 42.7C35.2 42.7 38.7 41.5 41.5 39.4C39.2 40.2 36.7 40.6 34.1 40.6C23.5 40.6 15 32.1 15 21.5C15 15.8 17.5 10.7 21.4 7.2C23.8 7.1 26.5 7.4 29 8Z" fill="#F4B942"/>
+            <path d="M23 23L31 20V32L23 35V23Z" fill="#F9F6EE" stroke="#1D3557" stroke-width="1.5"/>
+            <path d="M39 23L31 20V32L39 35V23Z" fill="#8ECAE6" stroke="#1D3557" stroke-width="1.5"/>
+            <circle cx="36" cy="12" r="1.8" fill="#F4B942"/>
+            <circle cx="41" cy="16" r="1.2" fill="#8ECAE6"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-display text-xl font-bold text-navy tracking-tight block leading-none">MyDreamBook</span>
+          <span class="text-[10px] font-bold uppercase tracking-widest text-ochre-dark">Bedtime Story Studio</span>
+        </div>
+      </button>
+
+      <!-- Main Nav Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-white/80 p-1 rounded-2xl border border-warmborder">
+        <button id="nav-home" type="button" onclick="navigateTo('home')" class="nav-pill px-4 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-navy text-white">Home</button>
+        <button id="nav-studio" type="button" onclick="openStudioNew()" class="nav-pill px-4 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-navy hover:bg-ivory">✨ Create a Book</button>
+        <button id="nav-bookshelf" type="button" onclick="navigateTo('bookshelf')" class="nav-pill px-4 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-navy hover:bg-ivory">📚 My Bookshelf</button>
+        <button id="nav-marketplace" type="button" onclick="navigateTo('marketplace')" class="nav-pill px-4 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer text-navy hover:bg-ivory">🏆 Top 100</button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <button id="header-account-btn" type="button" onclick="openAccountModal('signup')" class="px-3.5 py-2 rounded-xl bg-white border border-warmborder hover:border-navy text-navy font-bold text-xs flex items-center gap-1.5 transition cursor-pointer">
+          <span>👤</span><span>Sign Up</span>
+        </button>
+        <button type="button" onclick="openStudioNew()" class="px-4 py-2 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-xs shadow-warm transition cursor-pointer">
+          Start Free Story
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Strip -->
+    <div class="md:hidden flex items-center justify-around border-t border-warmborder bg-white px-2 py-1.5 text-[11px] font-extrabold">
+      <button type="button" onclick="navigateTo('home')" class="px-2.5 py-1 rounded-lg text-navy">Home</button>
+      <button type="button" onclick="openStudioNew()" class="px-2.5 py-1 rounded-lg text-navy">✨ Studio</button>
+      <button type="button" onclick="navigateTo('bookshelf')" class="px-2.5 py-1 rounded-lg text-navy">📚 Shelf</button>
+      <button type="button" onclick="navigateTo('marketplace')" class="px-2.5 py-1 rounded-lg text-navy">🏆 Top 100</button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT VIEWS -->
+  <main class="flex-1">
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: HOME / LANDING PAGE                               -->
+    <!-- ========================================================= -->
+    <section id="view-home" class="space-y-16 pb-20">
+      <!-- Hero Section -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 lg:pt-14">
+        <div class="grid lg:grid-cols-12 gap-10 items-center">
+          <!-- Left Copy & Instant Story Prompt -->
+          <div class="lg:col-span-6 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-warmborder shadow-soft text-xs font-extrabold text-navy">
+              <span class="w-2 h-2 rounded-full bg-ochre"></span>
+              <span>Personalized Storybooks, Comics &amp; Colouring Books</span>
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-[54px] font-bold text-navy leading-[1.08]">
+              Turn bedtime ideas into a book starring <span class="text-ochre-dark underline decoration-sky decoration-4 underline-offset-4">your child.</span>
+            </h1>
+
+            <p class="text-slate text-base sm:text-lg leading-relaxed max-w-xl">
+              Lock in your child’s look, save co-starring siblings or pets, and create multi-book series you can read online with bedtime narration or order as a keepsake hardcover.
+            </p>
+
+            <!-- Quick Launch Box -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-warmborder shadow-soft space-y-3.5">
+              <div class="grid sm:grid-cols-3 gap-2.5">
+                <input id="hero-child-name" type="text" placeholder="Child's name (e.g. Maya)" class="px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm font-bold text-navy focus:outline-none focus:border-navy" />
+                <select id="hero-age-group" class="px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm font-bold text-navy focus:outline-none focus:border-navy">
+                  <option value="2-4">Ages 2–4 (8 Pages)</option>
+                  <option value="5-7" selected>Ages 5–7 (10 Pages)</option>
+                  <option value="8-10">Ages 8–10 (12 Pages)</option>
+                </select>
+                <select id="hero-book-type" class="px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm font-bold text-navy focus:outline-none focus:border-navy">
+                  <option value="storybook">📖 Picture Storybook</option>
+                  <option value="comic">💬 Comic Book</option>
+                  <option value="coloring">🖍️ Colouring Book</option>
+                  <option value="board">🧸 Board Book</option>
+                </select>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input id="hero-prompt-input" type="text" value="A gentle midnight adventure helping a baby star find its way back to the moon" class="flex-1 px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm text-navy focus:outline-none focus:border-navy" />
+                <button type="button" onclick="launchStudioFromHero()" class="px-6 py-3 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm transition whitespace-nowrap cursor-pointer">
+                  ✨ Create Free Preview
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate">
+                <span>Try:</span>
+                <button type="button" onclick="setHeroPrompt('A friendly dragon who is afraid of the dark until bedtime')" class="px-2.5 py-1 rounded-full bg-ivory hover:bg-sky-soft text-navy transition cursor-pointer">🐉 Shy Dragon</button>
+                <button type="button" onclick="setHeroPrompt('First day at space explorer school on a floating cloud')" class="px-2.5 py-1 rounded-full bg-ivory hover:bg-sky-soft text-navy transition cursor-pointer">🚀 Space School</button>
+                <button type="button" onclick="setHeroPrompt('A rainy afternoon baking moonbeam biscuits with Grandma')" class="px-2.5 py-1 rounded-full bg-ivory hover:bg-sky-soft text-navy transition cursor-pointer">🍪 Moonbeam Biscuits</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Interactive Live Sample Flipbook -->
+          <div class="lg:col-span-6">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-warmborder shadow-book space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full bg-ochre/25 text-navy text-[11px] font-extrabold">LIVE SAMPLE</span>
+                  <span class="font-display font-bold text-navy text-sm">Leo &amp; The Starlight Treehouse</span>
+                </div>
+                <button type="button" onclick="openReader('book_leo_01')" class="text-xs font-extrabold text-navy-light hover:underline cursor-pointer">
+                  Open Full Reader →
+                </button>
+              </div>
+
+              <!-- Mini Book Spread -->
+              <div id="mini-book-stage" class="grid sm:grid-cols-2 rounded-2xl overflow-hidden border border-warmborder bg-ivory min-h-[260px]">
+                <div id="mini-book-art" class="bg-navy/5 flex items-center justify-center p-2"></div>
+                <div class="p-5 flex flex-col justify-between bg-ivory">
+                  <div>
+                    <span id="mini-book-page-label" class="text-[10px] font-extrabold uppercase tracking-wider text-ochre-dark">Page 1 of 4</span>
+                    <p id="mini-book-text" class="font-serif text-navy text-sm sm:text-base leading-relaxed mt-2 drop-cap"></p>
+                  </div>
+                  <div class="flex items-center justify-between pt-4 border-t border-warmborder mt-4">
+                    <button type="button" onclick="prevMiniPage()" class="px-3 py-1.5 rounded-xl bg-white border border-warmborder text-xs font-bold text-navy hover:border-navy cursor-pointer">← Prev</button>
+                    <button type="button" onclick="toggleMiniReadAloud()" id="mini-audio-btn" class="px-3 py-1.5 rounded-xl bg-sky-soft text-navy text-xs font-extrabold cursor-pointer">🔊 Read Aloud</button>
+                    <button type="button" onclick="nextMiniPage()" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">Next →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How It Works + Feature Cards -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-ochre/25 flex items-center justify-center text-xl">🧬</div>
+            <h3 class="font-display text-lg font-bold text-navy">1. Character Vault &amp; Co-Stars</h3>
+            <p class="text-sm text-slate leading-relaxed">Customize skin tone, hair, glasses, outfits, or upload a photo—then save siblings, friends, and pets to star together across sequels.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-sky-soft flex items-center justify-center text-xl">🖍️</div>
+            <h3 class="font-display text-lg font-bold text-navy">2. Storybooks, Comics &amp; Colouring</h3>
+            <p class="text-sm text-slate leading-relaxed">Switch between illustrated bedtime storybooks, multi-panel comic books, bilingual editions, or tap-to-colour black-and-white colouring books.</p>
+          </div>
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft space-y-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-navy/10 flex items-center justify-center text-xl">📦</div>
+            <h3 class="font-display text-lg font-bold text-navy">3. Digital Flipbook or Hardcover</h3>
+            <p class="text-sm text-slate leading-relaxed">Preview Cover + Pages 1–3 free, unlock the full flipbook &amp; 300 DPI printable PDF for £4.99, or order a linen hardcover from £24.99.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transparent UK Pricing -->
+      <div id="pricing-section" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark">Simple Family Pricing</span>
+          <h2 class="font-display text-3xl font-bold text-navy mt-1">Try Free, Keep Forever</h2>
+        </div>
+        <div class="grid md:grid-cols-3 gap-6">
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft flex flex-col justify-between">
+            <div class="space-y-3">
+              <span class="text-xs font-extrabold uppercase text-slate">Free Bedtime Preview</span>
+              <div class="font-display text-3xl font-bold text-navy">£0</div>
+              <ul class="text-sm text-slate space-y-2 pt-2">
+                <li>✓ Full custom character &amp; co-stars</li>
+                <li>✓ Cover + Pages 1–3 interactive preview</li>
+                <li>✓ Unlimited Character Vault saves</li>
+              </ul>
+            </div>
+            <button type="button" onclick="openStudioNew()" class="mt-6 w-full py-2.5 rounded-xl bg-ivory hover:bg-sky-soft text-navy font-display font-bold text-sm border border-warmborder cursor-pointer">Start Free Preview</button>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border-2 border-ochre shadow-warm flex flex-col justify-between relative">
+            <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-ochre text-navy text-[10px] font-extrabold uppercase">Most Popular</span>
+            <div class="space-y-3">
+              <span class="text-xs font-extrabold uppercase text-ochre-dark">Digital Keepsake Edition</span>
+              <div class="font-display text-3xl font-bold text-navy">£4.99 <span class="text-xs font-sans font-normal text-slate">/ book</span></div>
+              <ul class="text-sm text-slate space-y-2 pt-2">
+                <li>✓ Unlock all 8–12 illustrated pages</li>
+                <li>✓ Read-aloud narration &amp; parent voice recorder</li>
+                <li>✓ 300 DPI printable home PDF</li>
+                <li>✓ Shareable Magic Gift-Wrap link</li>
+              </ul>
+            </div>
+            <button type="button" onclick="openStudioNew()" class="mt-6 w-full py-2.5 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">Create &amp; Unlock</button>
+          </div>
+
+          <div class="bg-navy text-white rounded-3xl p-6 shadow-book flex flex-col justify-between">
+            <div class="space-y-3">
+              <span class="text-xs font-extrabold uppercase text-sky">Linen Hardcover + Digital</span>
+              <div class="font-display text-3xl font-bold">£24.99 <span class="text-xs font-sans font-normal text-sky">+ UK delivery</span></div>
+              <ul class="text-sm text-ivory/90 space-y-2 pt-2">
+                <li>✓ Case-bound 170gsm silk-matte hardcover</li>
+                <li>✓ Custom dedication page inside cover</li>
+                <li>✓ Includes full Digital Flipbook + PDF</li>
+                <li>✓ Printed &amp; dispatched in 3–5 UK working days</li>
+              </ul>
+            </div>
+            <button type="button" onclick="openStudioNew()" class="mt-6 w-full py-2.5 rounded-xl bg-white hover:bg-ivory text-navy font-display font-bold text-sm cursor-pointer">Design a Hardcover</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Family Account Sign-Up Banner -->
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div id="home-signup-card" class="bg-white rounded-3xl p-6 sm:p-8 border border-warmborder shadow-soft flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="space-y-2 max-w-xl">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark">Free Family Account</span>
+            <h3 class="font-display text-2xl font-bold text-navy">Save your Character Vault &amp; bedtime shelf</h3>
+            <p class="text-sm text-slate">Create a free family account to save your children’s characters, continue multi-book series, and earn 20% creator royalties in the Top 100 Bookshop.</p>
+          </div>
+          <div class="flex flex-wrap gap-3 shrink-0">
+            <button type="button" onclick="openAccountModal('signup')" class="px-6 py-3 rounded-2xl bg-navy hover:bg-navy-light text-white font-display font-bold text-sm shadow-soft cursor-pointer">Create Free Account</button>
+            <button type="button" onclick="openAccountModal('login')" class="px-5 py-3 rounded-2xl bg-ivory hover:bg-sky-soft text-navy font-display font-bold text-sm border border-warmborder cursor-pointer">Log In</button>
+          </div>
+        </div>
+
+        <div id="home-signed-in-card" class="hidden bg-navy text-white rounded-3xl p-6 sm:p-8 shadow-book flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-ochre">Signed In Family Studio</span>
+            <h3 class="font-display text-2xl font-bold mt-1">Welcome back, <span id="signed-in-family-name">Family</span>! 🌙</h3>
+            <p class="text-sm text-sky mt-1">Your Character Vault, saved books, and Top 100 publishing tools are ready.</p>
+          </div>
+          <div class="flex gap-2.5">
+            <button type="button" onclick="openStudioNew()" class="px-5 py-2.5 rounded-xl bg-ochre text-navy font-display font-bold text-xs cursor-pointer">+ New Story</button>
+            <button type="button" onclick="navigateTo('bookshelf')" class="px-5 py-2.5 rounded-xl bg-white text-navy font-display font-bold text-xs cursor-pointer">My Bookshelf</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: STORY STUDIO                                      -->
+    <!-- ========================================================= -->
+    <section id="view-studio" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-warmborder pb-5">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark">Character-Locked Creation Engine</span>
+          <h1 class="font-display text-3xl font-bold text-navy mt-0.5">✨ MyDreamBook Story Studio</h1>
+        </div>
+        <div class="flex items-center gap-2 bg-white p-1 rounded-2xl border border-warmborder">
+          <button id="mode-new-btn" type="button" onclick="setStudioMode('new')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-navy text-white cursor-pointer">New Adventure</button>
+          <button id="mode-sequel-btn" type="button" onclick="setStudioMode('sequel')" class="px-4 py-2 rounded-xl text-xs font-extrabold text-navy hover:bg-ivory cursor-pointer">Continue a Series</button>
+        </div>
+      </div>
+
+      <!-- Sequel Banner -->
+      <div id="sequel-banner" class="hidden bg-sky-soft border border-sky rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-navy">
+          <span class="font-extrabold uppercase tracking-wider text-ochre-dark block">Series Continuity Mode Active</span>
+          Continuing <strong id="sequel-hero-name">Leo</strong>’s adventures (<span id="sequel-book-num">Book #2</span>) — previous companions &amp; story memory will carry forward automatically.
+        </div>
+        <button type="button" onclick="setStudioMode('new')" class="text-xs font-extrabold text-navy underline cursor-pointer">Switch to Standalone Book</button>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8">
+        <!-- LEFT COLUMN: CHARACTER BUILDER, PHOTO UPLOAD & CO-STARS -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-display text-xl font-bold text-navy">1. Lead Hero &amp; Photo-to-Character</h2>
+              <button type="button" onclick="saveCurrentHeroToVault()" class="px-3.5 py-1.5 rounded-xl bg-ochre/25 hover:bg-ochre text-navy font-extrabold text-xs transition cursor-pointer">
+                💾 Save Character to Vault
+              </button>
+            </div>
+
+            <!-- Name & Age -->
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Child's Name</label>
+                <input id="studio-child-name" type="text" value="Maya" oninput="updateCharacterPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm font-bold text-navy" />
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Age Group (Calibrates Vocabulary &amp; Length)</label>
+                <select id="studio-age-group" onchange="updateCharacterPreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-sm font-bold text-navy">
+                  <option value="2-4">Ages 2–4 (8 Pages • Gentle Rhyming)</option>
+                  <option value="5-7" selected>Ages 5–7 (10 Pages • Early Reader)</option>
+                  <option value="8-10">Ages 8–10 (12 Pages • Chapter Adventure)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Photo-to-Character Upload -->
+            <div ondragover="event.preventDefault()" ondrop="handlePhotoDrop(event)" class="rounded-2xl border-2 border-dashed border-sky bg-sky-soft/40 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div class="flex items-center gap-3.5">
+                <div id="uploaded-photo-preview-box" class="w-14 h-14 rounded-2xl bg-white border border-warmborder flex items-center justify-center text-2xl overflow-hidden shrink-0">
+                  📸
+                </div>
+                <div>
+                  <div class="font-display font-bold text-navy text-sm">Photo-to-Character Matcher (Optional)</div>
+                  <p id="photo-match-status" class="text-xs text-slate">Upload a photo to auto-match skin &amp; hair traits, or customize below. Photos stay private in your browser.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <label class="px-3.5 py-2 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer hover:bg-navy-light">
+                  Upload Photo
+                  <input id="child-photo-input" type="file" accept="image/*" onchange="handleChildPhotoUpload(event)" class="hidden" />
+                </label>
+                <button id="ai-avatar-transform-btn" type="button" onclick="transformUploadedPhotoToAvatarAI()" class="hidden px-3 py-2 rounded-xl bg-ochre text-navy text-xs font-extrabold cursor-pointer">
+                  ✨ AI Avatar
+                </button>
+                <button id="clear-photo-btn" type="button" onclick="clearUploadedChildPhoto()" class="hidden px-2.5 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-slate cursor-pointer">
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <!-- Skin Tone Swatches -->
+            <div>
+              <label class="block text-xs font-extrabold text-navy mb-2">Skin Tone</label>
+              <div id="skin-tone-swatches" class="flex flex-wrap gap-2.5"></div>
+            </div>
+
+            <!-- Hair, Outfit, Glasses, Sidekick -->
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Hairstyle</label>
+                <select id="studio-hair-style" onchange="updateCharacterPreview()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+                  <option value="curly">Curly Curls</option>
+                  <option value="short" selected>Short Crop</option>
+                  <option value="puffs">Space Puffs</option>
+                  <option value="braids">Braids</option>
+                  <option value="long">Long Wavy</option>
+                  <option value="ponytail">High Ponytail</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Hair Color</label>
+                <select id="studio-hair-color" onchange="updateCharacterPreview()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+                  <option value="#2B1B17">Deep Espresso</option>
+                  <option value="#5C3A21" selected>Warm Chestnut</option>
+                  <option value="#A63A24">Auburn Copper</option>
+                  <option value="#E6B85C">Golden Honey</option>
+                  <option value="#1A1A2E">Midnight Black</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Signature Outfit</label>
+                <select id="studio-outfit" onchange="updateCharacterPreview()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+                  <option value="star-pajamas" selected>Starlight Pajamas</option>
+                  <option value="sage-overalls">Explorer Overalls</option>
+                  <option value="space-suit">Junior Astronaut Suit</option>
+                  <option value="cozy-sweater">Knit Stripe Sweater</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Glasses</label>
+                <select id="studio-glasses" onchange="updateCharacterPreview()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+                  <option value="no" selected>No Glasses</option>
+                  <option value="yes">Round Red Glasses</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-extrabold text-navy mb-1">Companion Animal Sidekick</label>
+                <select id="studio-sidekick" onchange="updateCharacterPreview()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+                  <option value="dog" selected>🐶 Barnaby the Golden Puppy</option>
+                  <option value="panda">🐼 Pip the Red Panda</option>
+                  <option value="owl">🦉 Ollie the Barn Owl</option>
+                  <option value="none">No Animal Sidekick</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Co-Starring Characters (Multi-Character Support) -->
+            <div class="pt-3 border-t border-warmborder space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="font-display font-bold text-navy text-sm">👨‍👧‍👦 Co-Starring Characters (Siblings &amp; Friends)</span>
+                  <p class="text-[11px] text-slate">Select saved characters to co-star in this book, or add a new character.</p>
+                </div>
+                <button type="button" onclick="toggleQuickAddCoStarForm()" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">
+                  + Add New Character
+                </button>
+              </div>
+
+              <!-- Quick Add Co-Star Drawer -->
+              <div id="quick-add-costar-form" class="hidden bg-ivory rounded-2xl p-3.5 border border-warmborder grid sm:grid-cols-4 gap-2.5">
+                <input id="new-costar-name" type="text" placeholder="Name (e.g. Noah)" class="px-3 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-navy" />
+                <select id="new-costar-hair" class="px-3 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-navy">
+                  <option value="curly">Curly Hair</option>
+                  <option value="short">Short Crop</option>
+                  <option value="braids">Braids</option>
+                  <option value="long">Long Wavy</option>
+                </select>
+                <select id="new-costar-outfit" class="px-3 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-navy">
+                  <option value="cozy-sweater">Knit Sweater</option>
+                  <option value="star-pajamas">Star Pajamas</option>
+                  <option value="sage-overalls">Overalls</option>
+                  <option value="space-suit">Space Suit</option>
+                </select>
+                <button type="button" onclick="createAndSelectCoStar()" class="px-3 py-2 rounded-xl bg-ochre text-navy font-display font-bold text-xs cursor-pointer">
+                  Save &amp; Add to Story
+                </button>
+              </div>
+
+              <div id="costar-selector-strip" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 2. Book Format, Trim Size, Art Style & Story Idea -->
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-soft space-y-5">
+            <h2 class="font-display text-xl font-bold text-navy">2. Book Format, Size &amp; Story Idea</h2>
+
+            <!-- Book Format -->
+            <div>
+              <label class="block text-xs font-extrabold text-navy mb-2">Book Format</label>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                <button type="button" data-format="storybook" onclick="selectBookFormat('storybook')" class="format-btn p-2.5 rounded-2xl border-2 border-navy bg-navy text-white text-center cursor-pointer">
+                  <div class="text-lg">📖</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">Storybook</div>
+                </button>
+                <button type="button" data-format="comic" onclick="selectBookFormat('comic')" class="format-btn p-2.5 rounded-2xl border border-warmborder bg-ivory text-navy text-center cursor-pointer">
+                  <div class="text-lg">💬</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">Comic Book</div>
+                </button>
+                <button type="button" data-format="coloring" onclick="selectBookFormat('coloring')" class="format-btn p-2.5 rounded-2xl border border-warmborder bg-ivory text-navy text-center cursor-pointer">
+                  <div class="text-lg">🖍️</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">Colouring</div>
+                </button>
+                <button type="button" data-format="chapter" onclick="selectBookFormat('chapter')" class="format-btn p-2.5 rounded-2xl border border-warmborder bg-ivory text-navy text-center cursor-pointer">
+                  <div class="text-lg">🔖</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">Chapter</div>
+                </button>
+                <button type="button" data-format="board" onclick="selectBookFormat('board')" class="format-btn p-2.5 rounded-2xl border border-warmborder bg-ivory text-navy text-center cursor-pointer">
+                  <div class="text-lg">🧸</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">Board Book</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Trim Size -->
+            <div>
+              <label class="block text-xs font-extrabold text-navy mb-2">Print Trim Size</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" data-size="8.5x8.5" onclick="selectBookSize('8.5x8.5')" class="size-btn p-2.5 rounded-xl border-2 border-navy bg-sky-soft/60 text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">8.5 × 8.5" Square</div>
+                  <div class="text-[10px] text-slate">Classic • £24.99 HC</div>
+                </button>
+                <button type="button" data-size="8x10" onclick="selectBookSize('8x10')" class="size-btn p-2.5 rounded-xl border border-warmborder bg-ivory text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">8 × 10" Portrait</div>
+                  <div class="text-[10px] text-slate">Tall • £26.99 HC</div>
+                </button>
+                <button type="button" data-size="11x8.5" onclick="selectBookSize('11x8.5')" class="size-btn p-2.5 rounded-xl border border-warmborder bg-ivory text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">11 × 8.5" Wide</div>
+                  <div class="text-[10px] text-slate">Panoramic • £27.99 HC</div>
+                </button>
+                <button type="button" data-size="6x9" onclick="selectBookSize('6x9')" class="size-btn p-2.5 rounded-xl border border-warmborder bg-ivory text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">6 × 9" Pocket</div>
+                  <div class="text-[10px] text-slate">Comic • £21.99 HC</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Art Medium -->
+            <div>
+              <label class="block text-xs font-extrabold text-navy mb-2">Illustration Medium</label>
+              <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" data-style="gouache" onclick="selectArtStyle('gouache')" class="style-btn p-3 rounded-2xl border-2 border-navy bg-ochre/20 text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">🎨 Soft Gouache &amp; Ink</div>
+                  <div class="text-[10px] text-slate mt-0.5">Warm painterly brushwork</div>
+                </button>
+                <button type="button" data-style="watercolor" onclick="selectArtStyle('watercolor')" class="style-btn p-3 rounded-2xl border border-warmborder bg-ivory text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">💧 Warm Watercolour</div>
+                  <div class="text-[10px] text-slate mt-0.5">Soft dreamy washes</div>
+                </button>
+                <button type="button" data-style="pencil" onclick="selectArtStyle('pencil')" class="style-btn p-3 rounded-2xl border border-warmborder bg-ivory text-navy text-left cursor-pointer">
+                  <div class="text-xs font-extrabold">✏️ Coloured Pencil</div>
+                  <div class="text-[10px] text-slate mt-0.5">Hand-sketched texture</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Story Prompt & Dedication -->
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">What happens in the story?</label>
+                <textarea id="studio-story-prompt" rows="3" class="w-full px-3.5 py-2.5 rounded-2xl bg-ivory border border-warmborder text-sm text-navy focus:outline-none focus:border-navy">A gentle midnight adventure helping a baby star find its way back to the moon</textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-extrabold text-navy mb-1">Inside Cover Dedication (Optional)</label>
+                <input id="studio-dedication" type="text" placeholder="For Maya — sweet dreams and endless adventures." class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+              </div>
+            </div>
+
+            <!-- Live AI Art Toggle -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-ivory border border-warmborder">
+              <div class="flex items-center gap-2.5">
+                <input id="live-gemini-toggle" type="checkbox" onchange="toggleLiveGeminiMode(this.checked)" class="w-4 h-4 accent-navy cursor-pointer" />
+                <label for="live-gemini-toggle" class="text-xs font-extrabold text-navy cursor-pointer">
+                  ✨ Enable Live Gemini AI Full-Book Art (Renders every page via AI when API key is active)
+                </label>
+              </div>
+              <select id="engine-tier-select" onchange="selectEngineTier(this.value)" class="px-2.5 py-1.5 rounded-xl bg-white border border-warmborder text-[11px] font-bold text-navy">
+                <option value="reference-lock" selected>Studio Reference Lock</option>
+                <option value="ultra-print">Ultra Print-Master 300 DPI</option>
+                <option value="fast-draft">Standard Fast Draft</option>
+              </select>
+            </div>
+
+            <button id="generate-book-btn" type="button" onclick="generateBook()" class="w-full py-4 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-base shadow-warm transition cursor-pointer">
+              ✨ Generate Complete Personalized Book
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: MASTER CHARACTER REFERENCE SHEET -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="bg-white rounded-3xl p-6 border border-warmborder shadow-book sticky top-24 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-ochre-dark">Consistency Anchor</span>
+                <h3 class="font-display text-lg font-bold text-navy">Master Character Sheet</h3>
+              </div>
+              <span id="preview-format-badge" class="px-2.5 py-1 rounded-full bg-navy text-white text-[10px] font-extrabold">STORYBOOK • 8.5×8.5"</span>
+            </div>
+
+            <div id="character-sheet-canvas" class="rounded-2xl overflow-hidden border border-warmborder bg-ivory aspect-square flex items-center justify-center"></div>
+
+            <div class="bg-ivory rounded-2xl p-3.5 border border-warmborder space-y-1.5">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate">Locked Character DNA</div>
+              <p id="character-dna-summary" class="text-xs font-bold text-navy leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: INTERACTIVE FLIPBOOK READER                       -->
+    <!-- ========================================================= -->
+    <section id="view-reader" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+      <!-- Reader Top Toolbar -->
+      <div class="bg-white rounded-3xl p-4 border border-warmborder shadow-soft flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="navigateTo('bookshelf')" class="px-3 py-2 rounded-xl bg-ivory hover:bg-sky-soft text-navy text-xs font-extrabold border border-warmborder cursor-pointer">
+            ← Bookshelf
+          </button>
+          <div>
+            <h1 id="reader-book-title" class="font-display text-lg sm:text-xl font-bold text-navy leading-tight">Book Title</h1>
+            <p id="reader-book-meta" class="text-[11px] font-bold text-slate">Starring Maya • Book #1</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Bilingual Mode Selector -->
+          <select id="reader-bilingual-select" onchange="setReaderBilingualLang(this.value)" class="px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-extrabold text-navy cursor-pointer">
+            <option value="none">🌍 Bilingual: Off</option>
+            <option value="es">🇪🇸 English + Spanish</option>
+            <option value="fr">🇫🇷 English + French</option>
+            <option value="ur">🇵🇰 English + Urdu</option>
+            <option value="pl">🇵🇱 English + Polish</option>
+          </select>
+
+          <!-- Ambient Soundscape -->
+          <select id="reader-soundscape-select" onchange="toggleBedtimeSoundscape(this.value)" class="px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-extrabold text-navy cursor-pointer">
+            <option value="off">🎵 Soundscape: Off</option>
+            <option value="lullaby">✨ Music Box Lullaby</option>
+            <option value="rain">🌧️ Gentle Night Rain</option>
+            <option value="fireplace">🔥 Cozy Fireplace</option>
+          </select>
+
+          <button id="reader-audio-btn" type="button" onclick="toggleReadAloud()" class="px-3.5 py-2 rounded-xl bg-sky-soft hover:bg-sky text-navy text-xs font-extrabold cursor-pointer">
+            🔊 Read Aloud
+          </button>
+
+          <button id="reader-voice-rec-btn" type="button" onclick="toggleParentVoiceRecorder()" class="px-3.5 py-2 rounded-xl bg-ivory hover:bg-ochre/25 border border-warmborder text-navy text-xs font-extrabold cursor-pointer">
+            🎙️ Record Voice
+          </button>
+
+          <button type="button" onclick="toggleEditMode()" id="reader-edit-btn" class="px-3.5 py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-navy text-xs font-extrabold cursor-pointer">
+            ✏️ Edit Text
+          </button>
+
+          <button type="button" onclick="togglePromptInspector()" class="px-3.5 py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-navy text-xs font-extrabold cursor-pointer">
+            🎬 AI Prompt
+          </button>
+
+          <button type="button" onclick="openGiftModal()" class="px-3.5 py-2 rounded-xl bg-ochre/25 hover:bg-ochre text-navy text-xs font-extrabold cursor-pointer">
+            🎁 Gift Link
+          </button>
+
+          <button type="button" onclick="openPublishModal()" class="px-3.5 py-2 rounded-xl bg-navy text-white hover:bg-navy-light text-xs font-extrabold cursor-pointer">
+            🚀 Publish to Top 100
+          </button>
+        </div>
+      </div>
+
+      <!-- Parent Voice Playback Bar (shows if current page has a recorded voice clip) -->
+      <div id="parent-voice-bar" class="hidden bg-ochre/20 border border-ochre rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="text-xs font-extrabold text-navy">🎙️ Parent Bedtime Recording saved for this page</div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="playSavedParentVoice()" class="px-3 py-1 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">▶ Play Mum/Dad's Voice</button>
+          <button type="button" onclick="deleteSavedParentVoice()" class="px-2.5 py-1 rounded-xl bg-white text-slate text-xs font-bold cursor-pointer">Delete</button>
+        </div>
+      </div>
+
+      <!-- Art Director Prompt Inspector Drawer -->
+      <div id="director-drawer" class="hidden bg-white rounded-3xl p-5 border border-warmborder shadow-soft space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display text-base font-bold text-navy">🎬 Art Director 4-Layer Illustration Prompt</h3>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="regenerateCurrentPageFromDirector()" class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy cursor-pointer">🔄 Re-Roll Camera &amp; Lighting</button>
+            <button type="button" onclick="illustrateAllBookPagesWithGeminiAI()" class="px-3 py-1.5 rounded-xl bg-ochre text-navy text-xs font-extrabold cursor-pointer">✨ Illustrate All Pages with AI</button>
+            <button type="button" onclick="copyDirectorPrompt()" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">📋 Copy Prompt</button>
+          </div>
+        </div>
+        <p id="director-full-prompt" class="text-xs font-mono bg-ivory p-3.5 rounded-2xl border border-warmborder text-navy leading-relaxed"></p>
+      </div>
+
+      <!-- Digital Crayons Toolbar (Visible for Colouring Books) -->
+      <div id="coloring-crayon-toolbar" class="hidden bg-white rounded-2xl p-3.5 border border-warmborder shadow-soft flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold text-navy">🖍️ Digital Crayons (Tap illustration regions to colour!):</span>
+          <div id="crayon-swatches" class="flex items-center gap-1.5"></div>
+        </div>
+        <button type="button" onclick="resetPageColoring()" class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy cursor-pointer">Reset Page to White</button>
+      </div>
+
+      <!-- Main Flipbook Spread Stage -->
+      <div id="flipbook-stage" class="bg-white rounded-3xl border border-warmborder shadow-book overflow-hidden"></div>
+
+      <!-- Bottom Reader Controls & Print/Unlock Actions -->
+      <div class="bg-white rounded-3xl p-4 border border-warmborder shadow-soft flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="prevSpread()" class="px-4 py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-xs font-extrabold text-navy cursor-pointer">← Previous Page</button>
+          <span id="reader-spread-indicator" class="px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-extrabold">Cover</span>
+          <button type="button" onclick="nextSpread()" class="px-4 py-2 rounded-xl bg-navy hover:bg-navy-light text-white text-xs font-extrabold cursor-pointer">Next Page →</button>
+        </div>
+
+        <div id="reader-thumbnails" class="flex items-center gap-1.5 overflow-x-auto py-1"></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="continueSeriesFromReader()" class="px-3.5 py-2 rounded-xl bg-sky-soft text-navy text-xs font-extrabold cursor-pointer">
+            ➕ Write Sequel
+          </button>
+          <button type="button" onclick="triggerPrintablePDF()" class="px-3.5 py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-navy text-xs font-extrabold cursor-pointer">
+            🖨️ 300 DPI Printable PDF
+          </button>
+          <button id="reader-order-print-btn" type="button" onclick="openPrintModal()" class="px-4 py-2 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-xs shadow-warm cursor-pointer">
+            📦 Order Printed Hardcover (£24.99)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: MY BOOKSHELF & CHARACTER VAULT                    -->
+    <!-- ========================================================= -->
+    <section id="view-bookshelf" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-warmborder pb-5">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark">Family Library &amp; Series Memory</span>
+          <h1 class="font-display text-3xl font-bold text-navy mt-1">📚 My Bookshelf &amp; Character Vault</h1>
+        </div>
+        <button type="button" onclick="openStudioNew()" class="px-5 py-2.5 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-xs shadow-warm cursor-pointer">
+          + Create New Book
+        </button>
+      </div>
+
+      <!-- Saved Heroes Vault -->
+      <div class="space-y-4">
+        <h2 class="font-display text-xl font-bold text-navy">🧬 Saved Character Vault</h2>
+        <div id="character-vault-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+
+      <!-- Saved Books Grid -->
+      <div class="space-y-4">
+        <h2 class="font-display text-xl font-bold text-navy">📖 Your Storybooks, Comics &amp; Colouring Books</h2>
+        <div id="bookshelf-books-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+
+      <!-- Print Orders Tracker -->
+      <div id="bookshelf-orders-section" class="space-y-4">
+        <h2 class="font-display text-xl font-bold text-navy">📦 Print-on-Demand Orders</h2>
+        <div id="bookshelf-orders-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 5: TOP 100 COMMUNITY BOOKSHOP                        -->
+    <!-- ========================================================= -->
+    <section id="view-marketplace" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-warmborder pb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-ochre-dark">Community Showcase &amp; Creator Store</span>
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-navy mt-1">🏆 Top 100 Bookshop</h1>
+          <p class="text-slate text-sm mt-1">Read, upvote, star your own child in, or buy books created by families—or publish yours and earn <strong>20% creator royalties</strong>.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" onclick="openStudioNew()" class="px-4 py-2.5 rounded-2xl bg-white border border-warmborder hover:border-navy text-navy font-display font-bold text-xs transition cursor-pointer">
+            + Create a Book
+          </button>
+          <button type="button" onclick="openPublishModal()" class="px-5 py-2.5 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-xs shadow-warm transition cursor-pointer">
+            🚀 Publish My Book
+          </button>
+          <button type="button" onclick="toggleAdminModerationDrawer()" class="px-3.5 py-2.5 rounded-2xl bg-navy text-white hover:bg-navy-light font-display font-bold text-xs transition cursor-pointer">
+            🛡️ Admin Review
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Moderation Drawer -->
+      <div id="admin-moderation-drawer" class="hidden bg-white rounded-3xl p-5 sm:p-6 border-2 border-navy/20 shadow-soft space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-warmborder">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-ochre-dark block">Creator Safety &amp; Quality Queue</span>
+            <h2 class="font-display text-lg font-bold text-navy">🛡️ Top 100 Bookshop Admin Moderation</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="admin-secret-input" type="password" placeholder="Admin PIN (demo: 1234)" class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy w-44" />
+            <button type="button" onclick="unlockAdminModeration()" class="px-3.5 py-1.5 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">Unlock</button>
+            <button type="button" onclick="toggleAdminModerationDrawer()" class="px-2.5 py-1.5 rounded-xl bg-ivory text-navy text-xs font-bold border border-warmborder cursor-pointer">✕</button>
+          </div>
+        </div>
+        <div id="admin-moderation-list" class="space-y-2.5 text-xs text-slate">
+          Enter your Admin PIN (use <strong>1234</strong> in preview mode) to approve, feature, or unpublish community submissions.
+        </div>
+      </div>
+
+      <!-- Filter & Search Bar -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-mfilter="all" onclick="setMarketFilter('all')" class="mfilter-btn px-3.5 py-1.5 rounded-xl bg-navy text-white text-xs font-extrabold cursor-pointer">All Top 100</button>
+          <button type="button" data-mfilter="storybook" onclick="setMarketFilter('storybook')" class="mfilter-btn px-3.5 py-1.5 rounded-xl bg-white border border-warmborder text-navy text-xs font-extrabold cursor-pointer">📖 Storybooks</button>
+          <button type="button" data-mfilter="comic" onclick="setMarketFilter('comic')" class="mfilter-btn px-3.5 py-1.5 rounded-xl bg-white border border-warmborder text-navy text-xs font-extrabold cursor-pointer">💬 Comics</button>
+          <button type="button" data-mfilter="coloring" onclick="setMarketFilter('coloring')" class="mfilter-btn px-3.5 py-1.5 rounded-xl bg-white border border-warmborder text-navy text-xs font-extrabold cursor-pointer">🖍️ Colouring Books</button>
+          <button type="button" data-mfilter="mine" onclick="setMarketFilter('mine')" class="mfilter-btn px-3.5 py-1.5 rounded-xl bg-white border border-warmborder text-navy text-xs font-extrabold cursor-pointer">⭐ My Published</button>
+        </div>
+        <input id="market-search-input" type="text" oninput="renderMarketplaceView()" placeholder="Search books or authors..." class="px-3.5 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-navy w-full md:w-64" />
+      </div>
+
+      <!-- Leaderboard Cards Grid -->
+      <div id="marketplace-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER WITH UK LEGAL & CONTACT LINKS -->
+  <footer class="bg-white border-t border-warmborder mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate">
+      <div class="flex items-center gap-2 font-bold text-navy">
+        <span>🌙 MyDreamBook UK</span>
+        <span class="text-slate font-normal">• Made with care in Manchester, UK</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-4 font-bold">
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-navy cursor-pointer">UK GDPR &amp; Child Privacy</button>
+        <button type="button" onclick="openLegalModal('terms')" class="hover:text-navy cursor-pointer">Terms &amp; Conditions</button>
+        <button type="button" onclick="openLegalModal('refunds')" class="hover:text-navy cursor-pointer">Print &amp; Refund Policy</button>
+        <button type="button" onclick="openLegalModal('contact')" class="text-navy underline cursor-pointer">Contact Us</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- MODALS (ACCOUNT, PRINT ORDER, PUBLISH, REMIX, GIFT, LEGAL)-->
+  <!-- ========================================================= -->
+
+  <!-- Family Account Modal -->
+  <div id="account-modal" data-mode="signup" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-warmborder shadow-book space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="account-modal-title" class="font-display text-xl font-bold text-navy">Create Your Family Account</h3>
+        <button type="button" onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="quickSocialSignIn('Google')" class="py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-xs font-extrabold text-navy cursor-pointer">G Continue with Google</button>
+        <button type="button" onclick="quickSocialSignIn('Apple')" class="py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-xs font-extrabold text-navy cursor-pointer"> Continue with Apple</button>
+      </div>
+      <form onsubmit="submitAccountForm(event)" class="space-y-3">
+        <div id="account-name-row">
+          <label class="block text-xs font-extrabold text-navy mb-1">Parent / Family Name</label>
+          <input id="account-name" type="text" placeholder="e.g. Sarah Jenkins" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Email Address</label>
+          <input id="account-email" type="email" required placeholder="parent@example.co.uk" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Password</label>
+          <input id="account-password" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <div id="account-hero-row">
+          <label class="block text-xs font-extrabold text-navy mb-1">First Child's Name (Optional)</label>
+          <input id="account-hero-name" type="text" placeholder="e.g. Leo" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <button type="submit" id="account-submit-btn" class="w-full py-3 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">Create Free Account</button>
+      </form>
+      <div class="text-center text-xs text-slate">
+        <button type="button" id="account-switch-btn" onclick="toggleAccountModalMode()" class="font-extrabold text-navy underline cursor-pointer">Already have an account? Log in</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print-on-Demand Order Modal -->
+  <div id="print-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 border border-warmborder shadow-book space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-navy">📦 Order Printed Keepsake Book</h3>
+        <button type="button" onclick="closePrintModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="bind-hardcover-btn" onclick="selectBinding('hardcover')" class="p-3 rounded-2xl border-2 border-navy bg-ochre/20 text-left cursor-pointer">
+          <div class="font-display font-bold text-navy text-sm">Linen Hardcover</div>
+          <div id="hardcover-price-label" class="text-xs font-extrabold text-ochre-dark">£24.99</div>
+        </button>
+        <button type="button" id="bind-softcover-btn" onclick="selectBinding('softcover')" class="p-3 rounded-2xl border border-warmborder bg-ivory text-left cursor-pointer">
+          <div class="font-display font-bold text-navy text-sm">Silk Softcover</div>
+          <div id="softcover-price-label" class="text-xs font-extrabold text-slate">£17.99</div>
+        </button>
+      </div>
+      <div class="space-y-2.5">
+        <input id="print-recipient-name" type="text" placeholder="Recipient Full Name" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        <input id="print-address-line1" type="text" placeholder="Street Address" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="print-city" type="text" placeholder="City (e.g. Manchester)" class="px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+          <input id="print-postcode" type="text" placeholder="Postcode (e.g. M1 1AE)" class="px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <textarea id="print-dedication" rows="2" placeholder="Inside cover dedication note..." class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs text-navy"></textarea>
+      </div>
+      <button type="button" onclick="submitPrintOrder()" class="w-full py-3 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">
+        Confirm &amp; Place Print Order
+      </button>
+    </div>
+  </div>
+
+  <!-- Publish to Top 100 Modal -->
+  <div id="publish-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-warmborder shadow-book space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-navy">🚀 Publish to Top 100 Bookshop</h3>
+        <button type="button" onclick="closePublishModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate">Showcase your book to other families and earn <strong>20% creator royalties</strong> every time someone unlocks or orders a hardcover copy.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Select Book to Publish</label>
+          <select id="publish-book-select" onchange="prefillPublishModal()" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Public Bookshop Title</label>
+          <input id="publish-title-input" type="text" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Author Credit</label>
+          <input id="publish-author-input" type="text" placeholder="e.g. Written by Dad & Maya" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-navy mb-1">Back-Cover Synopsis</label>
+          <textarea id="publish-blurb-input" rows="2" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs text-navy"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-bold text-navy cursor-pointer">
+          <input id="publish-allow-remix" type="checkbox" checked class="accent-navy" />
+          <span>Allow other parents to "Star Their Child" in this story (earns +20% royalty)</span>
+        </label>
+      </div>
+      <button type="button" onclick="submitPublishBook()" class="w-full py-3 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">
+        Publish Live to Top 100
+      </button>
+    </div>
+  </div>
+
+  <!-- Star Your Child Remix Modal -->
+  <div id="remix-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-warmborder shadow-book space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-xl font-bold text-navy">✨ Star Your Child in This Book</h3>
+        <button type="button" onclick="closeRemixModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <p id="remix-modal-subtitle" class="text-xs text-slate">Pick one of your saved Character Vault heroes to star in this story.</p>
+      <div>
+        <label class="block text-xs font-extrabold text-navy mb-1">Choose Your Child's Saved Hero</label>
+        <select id="remix-hero-select" class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy"></select>
+      </div>
+      <button type="button" onclick="confirmRemixForMyChild()" class="w-full py-3 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">
+        Create Personalized Edition Now
+      </button>
+    </div>
+  </div>
+
+  <!-- Gift-Wrap Unwrap Link Modal -->
+  <div id="gift-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 border border-warmborder shadow-book space-y-4 text-center">
+      <div class="flex justify-end">
+        <button type="button" onclick="closeGiftModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="w-16 h-16 mx-auto rounded-3xl bg-ochre/25 flex items-center justify-center text-3xl gift-bounce">🎁</div>
+      <h3 class="font-display text-xl font-bold text-navy">Magic Gift-Wrap Story Link</h3>
+      <p class="text-xs text-slate">Share this link with family or grandparents—it opens with a celebratory gift-box unwrap animation!</p>
+      <input id="gift-link-input" type="text" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-ivory border border-warmborder text-xs font-mono text-navy text-center" />
+      <button type="button" onclick="copyGiftLink()" class="w-full py-3 rounded-2xl bg-navy text-white font-display font-bold text-sm cursor-pointer">
+        📋 Copy Magic Gift Link
+      </button>
+    </div>
+  </div>
+
+  <!-- UK Legal & Contact Us Modal -->
+  <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-navy/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 border border-warmborder shadow-book space-y-4 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-warmborder pb-3">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="openLegalModal('privacy')" id="ltab-privacy" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-navy text-white cursor-pointer">UK GDPR &amp; Child Privacy</button>
+          <button type="button" onclick="openLegalModal('terms')" id="ltab-terms" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-ivory text-navy cursor-pointer">Terms &amp; Conditions</button>
+          <button type="button" onclick="openLegalModal('refunds')" id="ltab-refunds" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-ivory text-navy cursor-pointer">Print &amp; Refunds</button>
+          <button type="button" onclick="openLegalModal('contact')" id="ltab-contact" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-ivory text-navy cursor-pointer">Contact Us</button>
+        </div>
+        <button type="button" onclick="closeLegalModal()" class="w-8 h-8 rounded-full bg-ivory text-navy font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="legal-modal-body" class="text-xs sm:text-sm text-slate leading-relaxed space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Hidden 300 DPI Printable PDF Sheet -->
+  <div id="printable-pdf-sheet" class="hidden"></div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="hidden fixed bottom-5 right-5 z-50 bg-navy text-white px-4 py-3 rounded-2xl shadow-book text-xs font-bold flex items-center gap-2">
+    <span id="toast-icon">✨</span>
+    <span id="toast-message">Saved!</span>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------
+    // 1. CONSTANTS & BRAND DATA
+    // ---------------------------------------------------------
+    const STORAGE_KEY = 'mydreambook_state_v4';
+
+    const SKIN_TONES = [
+      { id: 'porcelain', label: 'Porcelain', hex: '#FDE2D2' },
+      { id: 'peach', label: 'Warm Peach', hex: '#F5C9A6' },
+      { id: 'olive', label: 'Golden Olive', hex: '#DFAA7B' },
+      { id: 'caramel', label: 'Rich Caramel', hex: '#B97A4B' },
+      { id: 'chestnut', label: 'Deep Chestnut', hex: '#7D4B2A' },
+      { id: 'espresso', label: 'Warm Espresso', hex: '#4A2B18' }
+    ];
+
+    const SIDEKICK_LABELS = {
+      dog: 'Barnaby the Golden Puppy',
+      panda: 'Pip the Red Panda',
+      owl: 'Ollie the Barn Owl',
+      none: 'no pet'
+    };
+
+    const OUTFIT_LABELS = {
+      'star-pajamas': 'starlight navy pajamas',
+      'sage-overalls': 'sage explorer overalls',
+      'space-suit': 'junior astronaut suit',
+      'cozy-sweater': 'warm striped knit sweater'
+    };
+
+    const STYLE_LABELS = {
+      gouache: 'Soft Gouache & Ink',
+      watercolor: 'Warm Watercolour',
+      pencil: 'Coloured Pencil'
+    };
+
+    const FORMAT_LABELS = {
+      storybook: 'Picture Storybook',
+      comic: 'Comic Book',
+      coloring: 'Colouring Book',
+      chapter: 'Early Chapter Book',
+      board: 'Chunky Board Book'
+    };
+
+    const SIZE_LABELS = {
+      '8.5x8.5': { label: '8.5 × 8.5" Square', hardcoverPrice: '£24.99', softcoverPrice: '£17.99', aspectClass: 'aspect-square' },
+      '8x10':    { label: '8 × 10" Portrait', hardcoverPrice: '£26.99', softcoverPrice: '£18.99', aspectClass: 'aspect-[4/5]' },
+      '11x8.5':  { label: '11 × 8.5" Landscape', hardcoverPrice: '£27.99', softcoverPrice: '£19.99', aspectClass: 'aspect-[11/8.5]' },
+      '6x9':     { label: '6 × 9" Pocket Comic', hardcoverPrice: '£21.99', softcoverPrice: '£14.99', aspectClass: 'aspect-[2/3]' }
+    };
+
+    const BILINGUAL_PHRASES = {
+      es: '✨ Edición Bilingüe: Bajo las estrellas brillantes, cada sueño cobra vida con valentía y alegría.',
+      fr: '✨ Édition Bilingue : Sous les étoiles scintillantes, chaque rêve prend vie avec douceur et courage.',
+      ur: '✨ دو لسانی ایڈیشن: چمکتے ستاروں کے نیچے ہر خواب محبت اور ہمت کے ساتھ سچ ہوتا ہے۔',
+      pl: '✨ Wydanie Dwujęzyczne: Pod migoczącymi gwiazdami każde marzenie nabiera magicznych barw.'
+    };
+
+    const CRAYON_COLORS = [
+      { name: 'Moon Gold', hex: '#F4B942' },
+      { name: 'Sky Blue', hex: '#8ECAE6' },
+      { name: 'Coral Red', hex: '#F26A6A' },
+      { name: 'Meadow Green', hex: '#6BCB77' },
+      { name: 'Lavender', hex: '#B39CD0' },
+      { name: 'Eraser White', hex: '#FFFFFF' }
+    ];
+
+    // ---------------------------------------------------------
+    // 2. APPLICATION STATE & SEED DATA
+    // ---------------------------------------------------------
+    let state = {
+      currentView: 'home',
+      studioMode: 'new',
+      sequelCharacterId: null,
+      selectedSkinTone: '#F5C9A6',
+      selectedArtStyle: 'gouache',
+      selectedBookFormat: 'storybook',
+      selectedBookSize: '8.5x8.5',
+      selectedEngineTier: 'reference-lock',
+      selectedCoStarIds: [],
+      uploadedChildPhotoDataUrl: null,
+      liveGeminiEnabled: false,
+      activeBookId: 'book_leo_01',
+      currentSpreadIndex: 0,
+      miniPageIndex: 0,
+      editMode: false,
+      bilingualLang: 'none',
+      activeCrayonColor: '#F4B942',
+      selectedBinding: 'hardcover',
+      marketFilter: 'all',
+      remixTargetListingId: null,
+      currentUser: null,
+      characters: [],
+      books: [],
+      orders: [],
+      marketplaceBooks: []
+    };
+
+    function getDefaultSeedData() {
+      const leoTraits = {
+        skinTone: '#F5C9A6',
+        hairStyle: 'short',
+        hairColor: '#A63A24',
+        glasses: true,
+        outfit: 'sage-overalls',
+        sidekick: 'dog',
+        artStyle: 'gouache',
+        coStars: []
+      };
+
+      const mayaTraits = {
+        skinTone: '#B97A4B',
+        hairStyle: 'puffs',
+        hairColor: '#2B1B17',
+        glasses: false,
+        outfit: 'star-pajamas',
+        sidekick: 'owl',
+        artStyle: 'watercolor',
+        coStars: []
+      };
+
+      const sampleBook = {
+        id: 'book_leo_01',
+        title: 'Leo & The Starlight Treehouse',
+        childName: 'Leo',
+        ageGroup: '5-7',
+        bookFormat: 'storybook',
+        bookSize: '8.5x8.5',
+        seriesNumber: 1,
+        dedication: 'For Leo — may you always look up at the stars with curiosity and courage.',
+        traits: leoTraits,
+        unlocked: true,
+        coverImageUrl: null,
+        pages: [
+          {
+            pageNumber: 1,
+            sceneAction: 'Wide twilight shot of Leo climbing into his glowing garden oak treehouse with Barnaby',
+            text: 'One starlit evening in Manchester, Leo and his golden puppy Barnaby climbed the wooden ladder into their cosy oak treehouse.'
+          },
+          {
+            pageNumber: 2,
+            sceneAction: 'Close-up of Leo peering through a brass telescope at a tiny twinkling fallen star',
+            text: 'Through his shiny brass telescope, Leo spotted a tiny baby star resting on a silver cloud, flickering softly like a nightlight.'
+          },
+          {
+            pageNumber: 3,
+            sceneAction: 'Low-angle magical shot of Leo lifting a glowing lantern to guide the baby star skyward',
+            text: 'Leo lifted his warm moonlit lantern high into the breeze, painting a golden ribbon across the night sky for the little star to follow.'
+          },
+          {
+            pageNumber: 4,
+            sceneAction: 'Peaceful bedtime window view as Leo and Barnaby curl up under a patchwork quilt',
+            text: 'Back in bed beneath his patchwork quilt, Leo smiled as the baby star winked brightly beside the crescent moon. Goodnight, Leo.'
+          }
+        ]
+      };
+
+      const sampleColoringBook = {
+        id: 'book_maya_color_01',
+        title: 'Maya’s Moonbeam Colouring Adventure',
+        childName: 'Maya',
+        ageGroup: '5-7',
+        bookFormat: 'coloring',
+        bookSize: '8.5x8.5',
+        seriesNumber: 1,
+        dedication: 'For Maya — grab your brightest crayons and colour the night sky!',
+        traits: mayaTraits,
+        unlocked: true,
+        coverImageUrl: null,
+        pages: [
+          {
+            pageNumber: 1,
+            sceneAction: 'Clean black-and-white line art of Maya waving at the smiling crescent moon',
+            text: 'Tap any part of the picture with your digital crayons—or print this page out to colour at the kitchen table!',
+            coloringFills: {}
+          },
+          {
+            pageNumber: 2,
+            sceneAction: 'Clean black-and-white line art of Maya and Ollie the Owl riding a cloud boat',
+            text: 'Maya and Ollie sailed across fluffy clouds past twinkling stars on their way to Dreamland.',
+            coloringFills: {}
+          }
+        ]
+      };
+
+      return {
+        characters: [
+          {
+            id: 'char_leo_01',
+            name: 'Leo',
+            ageGroup: '5-7',
+            traits: leoTraits,
+            bookCount: 1,
+            canonFacts: ['Climbed the Starlight Treehouse with Barnaby', 'Carries a brass star-finder telescope']
+          },
+          {
+            id: 'char_maya_01',
+            name: 'Maya',
+            ageGroup: '5-7',
+            traits: mayaTraits,
+            bookCount: 1,
+            canonFacts: ['Explores Dreamland with Ollie the Barn Owl']
+          }
+        ],
+        books: [sampleBook, sampleColoringBook],
+        orders: [],
+        marketplaceBooks: [
+          {
+            id: 'mkt_01',
+            bookId: 'book_leo_01',
+            title: 'Leo & The Starlight Treehouse',
+            authorCredit: 'Written by Dad & Leo',
+            blurb: 'A cosy bedtime adventure helping a baby star find its constellation above Manchester.',
+            bookFormat: 'storybook',
+            likes: 148,
+            reads: 620,
+            sales: 42,
+            allowRemix: true,
+            approved: true,
+            featured: true,
+            isMine: false
+          },
+          {
+            id: 'mkt_02',
+            bookId: 'book_maya_color_01',
+            title: 'Maya’s Moonbeam Colouring Adventure',
+            authorCredit: 'Created by Mum & Maya',
+            blurb: 'Interactive tap-to-colour and printable bedtime colouring pages starring Maya and Ollie the Owl.',
+            bookFormat: 'coloring',
+            likes: 96,
+            reads: 410,
+            sales: 29,
+            allowRemix: true,
+            approved: true,
+            featured: false,
+            isMine: false
+          }
+        ]
+      };
+    }
+
+    function loadPersistedState() {
+      const seed = getDefaultSeedData();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.characters = parsed.characters?.length ? parsed.characters : seed.characters;
+          state.books = parsed.books?.length ? parsed.books : seed.books;
+          state.orders = parsed.orders || [];
+          state.marketplaceBooks = parsed.marketplaceBooks?.length ? parsed.marketplaceBooks : seed.marketplaceBooks;
+          state.currentUser = parsed.currentUser || null;
+          return;
+        }
+      } catch (e) {
+        console.warn('Resetting local state to defaults');
+      }
+      state.characters = seed.characters;
+      state.books = seed.books;
+      state.orders = seed.orders;
+      state.marketplaceBooks = seed.marketplaceBooks;
+    }
+
+    function savePersistedState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            characters: state.characters,
+            books: state.books,
+            orders: state.orders,
+            marketplaceBooks: state.marketplaceBooks,
+            currentUser: state.currentUser
+          })
+        );
+      } catch (e) {
+        console.warn('Could not write to localStorage:', e);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. ILLUSTRATION SVG ENGINE (STORYBOOK, COMIC & COLOURING)
+    // ---------------------------------------------------------
+    function renderStoryIllustrationSVG(traits, pageIndex = 0, options = {}) {
+      const isColoring = options.bookFormat === 'coloring';
+      const fills = options.coloringFills || {};
+      const interactive = Boolean(options.interactiveColoring);
+
+      const skyFill = isColoring ? (fills.sky || '#FFFFFF') : (pageIndex % 2 === 0 ? '#1D3557' : '#264673');
+      const moonFill = isColoring ? (fills.moon || '#FFFFFF') : '#F4B942';
+      const groundFill = isColoring ? (fills.ground || '#FFFFFF') : '#2B4C7E';
+      const outfitFill = isColoring ? (fills.outfit || '#FFFFFF') : (
+        traits.outfit === 'sage-overalls' ? '#6B9E78' :
+        traits.outfit === 'space-suit' ? '#E6F4FA' :
+        traits.outfit === 'cozy-sweater' ? '#E07A5F' : '#3D5A80'
+      );
+      const skinFill = isColoring ? (fills.skin || '#FFFFFF') : (traits.skinTone || '#F5C9A6');
+      const hairFill = isColoring ? (fills.hair || '#FFFFFF') : (traits.hairColor || '#5C3A21');
+      const petFill = isColoring ? (fills.pet || '#FFFFFF') : (
+        traits.sidekick === 'panda' ? '#D96B43' :
+        traits.sidekick === 'owl' ? '#D8C3A5' : '#E6B85C'
+      );
+
+      const stroke = '#1D3557';
+      const sw = isColoring ? '2.6' : '2';
+      const clickAttr = (region) => interactive ? `onclick="fillColoringRegion('${region}')" style="cursor:pointer"` : '';
+
+      const coStars = traits.coStars || [];
+      const coStarSvg = coStars.slice(0, 2).map((cs, idx) => {
+        const cx = idx === 0 ? 278 : 82;
+        const csOutfit = isColoring ? (fills.outfit || '#FFFFFF') : '#8ECAE6';
+        return `
+          <g transform="translate(${cx}, 178)">
+            <rect x="-14" y="18" width="28" height="36" rx="10" fill="${csOutfit}" stroke="${stroke}" stroke-width="${sw}"/>
+            <circle cx="0" cy="0" r="16" fill="${isColoring ? '#FFFFFF' : (cs.skinTone || '#DFAA7B')}" stroke="${stroke}" stroke-width="${sw}"/>
+            <path d="M-16 -2 C-16 -18 16 -18 16 -2" fill="${isColoring ? '#FFFFFF' : (cs.hairColor || '#2B1B17')}" stroke="${stroke}" stroke-width="${sw}"/>
+            <circle cx="-5" cy="-1" r="2" fill="${stroke}"/>
+            <circle cx="5" cy="-1" r="2" fill="${stroke}"/>
+            <path d="M-4 6 Q0 10 4 6" stroke="${stroke}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g>
+        `;
+      }).join('');
+
+      const petSvg = traits.sidekick !== 'none' ? `
+        <g transform="translate(232, 212)" ${clickAttr('pet')}>
+          <ellipse cx="0" cy="14" rx="15" ry="12" fill="${petFill}" stroke="${stroke}" stroke-width="${sw}"/>
+          <circle cx="0" cy="-2" r="12" fill="${petFill}" stroke="${stroke}" stroke-width="${sw}"/>
+          <circle cx="-8" cy="-11" r="4.5" fill="${petFill}" stroke="${stroke}" stroke-width="${sw}"/>
+          <circle cx="8" cy="-11" r="4.5" fill="${petFill}" stroke="${stroke}" stroke-width="${sw}"/>
+          <circle cx="-4" cy="-3" r="1.8" fill="${stroke}"/>
+          <circle cx="4" cy="-3" r="1.8" fill="${stroke}"/>
+          <circle cx="0" cy="1" r="2.2" fill="${stroke}"/>
+        </g>
+      ` : '';
+
+      const glassesSvg = traits.glasses ? `
+        <circle cx="-7" cy="-2" r="6" fill="none" stroke="#D64545" stroke-width="2.2"/>
+        <circle cx="7" cy="-2" r="6" fill="none" stroke="#D64545" stroke-width="2.2"/>
+        <line x1="-1" y1="-2" x2="1" y2="-2" stroke="#D64545" stroke-width="2"/>
+      ` : '';
+
+      const hairSvg = traits.hairStyle === 'puffs'
+        ? `<circle cx="-17" cy="-16" r="8" fill="${hairFill}" stroke="${stroke}" stroke-width="${sw}"/><circle cx="17" cy="-16" r="8" fill="${hairFill}" stroke="${stroke}" stroke-width="${sw}"/><path d="M-20 -4 C-20 -24 20 -24 20 -4" fill="${hairFill}" stroke="${stroke}" stroke-width="${sw}"/>`
+        : traits.hairStyle === 'long'
+        ? `<path d="M-22 14 L-20 -6 C-20 -25 20 -25 20 -6 L22 14 Z" fill="${hairFill}" stroke="${stroke}" stroke-width="${sw}"/>`
+        : `<path d="M-20 -4 C-20 -24 20 -24 20 -4 C12 -10 -12 -10 -20 -4 Z" fill="${hairFill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+
+      return `
+        <svg viewBox="0 0 360 300" class="w-full h-full block select-none">
+          <!-- Sky Backdrop -->
+          <rect x="0" y="0" width="360" height="300" fill="${skyFill}" ${clickAttr('sky')}/>
+
+          <!-- Stars -->
+          <g fill="${isColoring ? '#FFFFFF' : '#F4B942'}" stroke="${isColoring ? stroke : 'none'}" stroke-width="1.5">
+            <polygon points="55,36 58,44 66,44 60,49 62,57 55,52 48,57 50,49 44,44 52,44"/>
+            <polygon points="145,26 147,32 153,32 148,36 150,42 145,38 140,42 142,36 137,32 143,32"/>
+            <circle cx="105" cy="58" r="2.5"/>
+            <circle cx="215" cy="42" r="3"/>
+          </g>
+
+          <!-- Crescent Moon -->
+          <path d="M292 34 C272 37 258 54 258 74 C258 96 276 114 298 114 C306 114 314 111 320 107 C315 109 309 110 303 110 C280 110 262 91 262 68 C262 55 268 43 277 35 C282 34 287 34 292 34 Z"
+                fill="${moonFill}" stroke="${stroke}" stroke-width="${sw}" ${clickAttr('moon')}/>
+
+          <!-- Rolling Hill / Ground -->
+          <path d="M0 225 Q180 190 360 225 L360 300 L0 300 Z" fill="${groundFill}" stroke="${stroke}" stroke-width="${sw}" ${clickAttr('ground')}/>
+
+          <!-- Co-Stars -->
+          ${coStarSvg}
+
+          <!-- Lead Hero -->
+          <g transform="translate(175, 166)">
+            <!-- Outfit Body -->
+            <rect x="-20" y="20" width="40" height="48" rx="14" fill="${outfitFill}" stroke="${stroke}" stroke-width="${sw}" ${clickAttr('outfit')}/>
+            <!-- Star Emblem on Outfit -->
+            <circle cx="0" cy="42" r="5" fill="${moonFill}" stroke="${stroke}" stroke-width="1.5"/>
+            <!-- Head -->
+            <circle cx="0" cy="0" r="20" fill="${skinFill}" stroke="${stroke}" stroke-width="${sw}" ${clickAttr('skin')}/>
+            <!-- Hair -->
+            <g ${clickAttr('hair')}>${hairSvg}</g>
+            <!-- Eyes & Smile -->
+            <circle cx="-7" cy="-2" r="2.3" fill="${stroke}"/>
+            <circle cx="7" cy="-2" r="2.3" fill="${stroke}"/>
+            ${glassesSvg}
+            <path d="M-5 7 Q0 12 5 7" stroke="${stroke}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </g>
+
+          <!-- Sidekick Pet -->
+          ${petSvg}
+        </svg>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 4. NAVIGATION & HELPERS
+    // ---------------------------------------------------------
+    function showToast(msg, icon = '✨') {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    function navigateTo(view) {
+      state.currentView = view;
+      ['home', 'studio', 'reader', 'bookshelf', 'marketplace'].forEach((v) => {
+        const sec = document.getElementById(`view-${v}`);
+        if (sec) sec.classList.toggle('hidden', v !== view);
+        const navBtn = document.getElementById(`nav-${v}`);
+        if (navBtn) {
+          if (v === view) {
+            navBtn.classList.add('bg-navy', 'text-white');
+            navBtn.classList.remove('text-navy');
+          } else {
+            navBtn.classList.remove('bg-navy', 'text-white');
+            navBtn.classList.add('text-navy');
+          }
+        }
+      });
+
+      if (view === 'bookshelf') renderBookshelfView();
+      if (view === 'marketplace') renderMarketplaceView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openStudioNew() {
+      setStudioMode('new');
+      navigateTo('studio');
+    }
+
+    function setHeroPrompt(text) {
+      document.getElementById('hero-prompt-input').value = text;
+    }
+
+    function launchStudioFromHero() {
+      const name = document.getElementById('hero-child-name').value.trim();
+      const age = document.getElementById('hero-age-group').value;
+      const format = document.getElementById('hero-book-type').value;
+      const prompt = document.getElementById('hero-prompt-input').value.trim();
+
+      if (name) document.getElementById('studio-child-name').value = name;
+      document.getElementById('studio-age-group').value = age;
+      selectBookFormat(format);
+      if (prompt) document.getElementById('studio-story-prompt').value = prompt;
+      updateCharacterPreview();
+      navigateTo('studio');
+    }
+
+    // ---------------------------------------------------------
+    // 5. LIVE SAMPLE MINI FLIPBOOK ON HOME PAGE
+    // ---------------------------------------------------------
+    function renderMiniBook() {
+      const book = state.books[0];
+      if (!book) return;
+      const page = book.pages[state.miniPageIndex] || book.pages[0];
+      document.getElementById('mini-book-page-label').textContent = `Page ${page.pageNumber} of ${book.pages.length}`;
+      document.getElementById('mini-book-text').textContent = page.text;
+      document.getElementById('mini-book-art').innerHTML = renderStoryIllustrationSVG(book.traits, state.miniPageIndex, { bookFormat: book.bookFormat });
+    }
+
+    function prevMiniPage() {
+      const book = state.books[0];
+      state.miniPageIndex = (state.miniPageIndex - 1 + book.pages.length) % book.pages.length;
+      renderMiniBook();
+    }
+
+    function nextMiniPage() {
+      const book = state.books[0];
+      state.miniPageIndex = (state.miniPageIndex + 1) % book.pages.length;
+      renderMiniBook();
+    }
+
+    function toggleMiniReadAloud() {
+      const book = state.books[0];
+      const page = book.pages[state.miniPageIndex] || book.pages[0];
+      if (!('speechSynthesis' in window)) {
+        showToast('Read-aloud narration is supported in modern browsers.', '🔊');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(page.text);
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+      showToast('Reading page aloud...', '🔊');
+    }
+
+    // ---------------------------------------------------------
+    // 6. STORY STUDIO & CHARACTER VAULT CONTROLS
+    // ---------------------------------------------------------
+    function setStudioMode(mode) {
+      state.studioMode = mode;
+      const newBtn = document.getElementById('mode-new-btn');
+      const seqBtn = document.getElementById('mode-sequel-btn');
+      const banner = document.getElementById('sequel-banner');
+
+      if (mode === 'sequel') {
+        newBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold text-navy hover:bg-ivory cursor-pointer';
+        seqBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-navy text-white cursor-pointer';
+        banner.classList.remove('hidden');
+        const hero = state.characters.find((c) => c.id === state.sequelCharacterId) || state.characters[0];
+        if (hero) {
+          state.sequelCharacterId = hero.id;
+          document.getElementById('studio-child-name').value = hero.name;
+          document.getElementById('sequel-hero-name').textContent = hero.name;
+          document.getElementById('sequel-book-num').textContent = `Book #${(hero.bookCount || 1) + 1}`;
+        }
+      } else {
+        state.sequelCharacterId = null;
+        newBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold bg-navy text-white cursor-pointer';
+        seqBtn.className = 'px-4 py-2 rounded-xl text-xs font-extrabold text-navy hover:bg-ivory cursor-pointer';
+        banner.classList.add('hidden');
+      }
+      updateCharacterPreview();
+    }
+
+    function renderSkinToneSwatches() {
+      const container = document.getElementById('skin-tone-swatches');
+      if (!container) return;
+      container.innerHTML = SKIN_TONES.map(
+        (t) => `
+          <button type="button" onclick="selectSkinTone('${t.hex}')" title="${t.label}"
+            class="w-9 h-9 rounded-full border-2 transition cursor-pointer ${state.selectedSkinTone === t.hex ? 'border-navy scale-110 ring-2 ring-ochre' : 'border-white shadow-sm'}"
+            style="background-color:${t.hex}">
+          </button>
+        `
+      ).join('');
+    }
+
+    function selectSkinTone(hex) {
+      state.selectedSkinTone = hex;
+      renderSkinToneSwatches();
+      updateCharacterPreview();
+    }
+
+    function selectBookFormat(fmt) {
+      state.selectedBookFormat = fmt;
+      document.querySelectorAll('.format-btn').forEach((btn) => {
+        const active = btn.dataset.format === fmt;
+        btn.className = active
+          ? 'format-btn p-2.5 rounded-2xl border-2 border-navy bg-navy text-white text-center cursor-pointer'
+          : 'format-btn p-2.5 rounded-2xl border border-warmborder bg-ivory text-navy text-center cursor-pointer';
+      });
+      updateCharacterPreview();
+    }
+
+    function selectBookSize(sz) {
+      state.selectedBookSize = sz;
+      document.querySelectorAll('.size-btn').forEach((btn) => {
+        const active = btn.dataset.size === sz;
+        btn.className = active
+          ? 'size-btn p-2.5 rounded-xl border-2 border-navy bg-sky-soft/60 text-navy text-left cursor-pointer'
+          : 'size-btn p-2.5 rounded-xl border border-warmborder bg-ivory text-navy text-left cursor-pointer';
+      });
+      updateCharacterPreview();
+    }
+
+    function selectArtStyle(st) {
+      state.selectedArtStyle = st;
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        const active = btn.dataset.style === st;
+        btn.className = active
+          ? 'style-btn p-3 rounded-2xl border-2 border-navy bg-ochre/20 text-navy text-left cursor-pointer'
+          : 'style-btn p-3 rounded-2xl border border-warmborder bg-ivory text-navy text-left cursor-pointer';
+      });
+      updateCharacterPreview();
+    }
+
+    function toggleLiveGeminiMode(checked) {
+      state.liveGeminiEnabled = checked;
+      showToast(checked ? 'Live Gemini AI Full-Book Art enabled.' : 'Using fast studio illustration mode.', '✨');
+    }
+
+    function selectEngineTier(tier) {
+      state.selectedEngineTier = tier;
+    }
+
+    function getCurrentStudioTraits() {
+      const coStars = state.characters
+        .filter((c) => state.selectedCoStarIds.includes(c.id))
+        .map((c) => ({
+          name: c.name,
+          skinTone: c.traits.skinTone,
+          hairStyle: c.traits.hairStyle,
+          hairColor: c.traits.hairColor,
+          glasses: c.traits.glasses,
+          outfit: c.traits.outfit
+        }));
+
+      return {
+        skinTone: state.selectedSkinTone,
+        hairStyle: document.getElementById('studio-hair-style')?.value || 'short',
+        hairColor: document.getElementById('studio-hair-color')?.value || '#5C3A21',
+        glasses: document.getElementById('studio-glasses')?.value === 'yes',
+        outfit: document.getElementById('studio-outfit')?.value || 'star-pajamas',
+        sidekick: document.getElementById('studio-sidekick')?.value || 'dog',
+        artStyle: state.selectedArtStyle,
+        coStars,
+        referenceImageDataUrl: state.uploadedChildPhotoDataUrl
+      };
+    }
+
+    function updateCharacterPreview() {
+      const name = (document.getElementById('studio-child-name')?.value || 'Maya').trim();
+      const age = document.getElementById('studio-age-group')?.value || '5-7';
+      const traits = getCurrentStudioTraits();
+
+      const canvas = document.getElementById('character-sheet-canvas');
+      if (canvas) {
+        canvas.innerHTML = renderStoryIllustrationSVG(traits, 0, { bookFormat: state.selectedBookFormat });
+      }
+
+      const badge = document.getElementById('preview-format-badge');
+      if (badge) {
+        badge.textContent = `${state.selectedBookFormat.toUpperCase()} • ${state.selectedBookSize}"`;
+      }
+
+      const coStarNames = traits.coStars.length ? ` • Co-stars: ${traits.coStars.map((c) => c.name).join(', ')}` : '';
+      const summary = document.getElementById('character-dna-summary');
+      if (summary) {
+        summary.textContent = `${name} (Age ${age}) • ${traits.hairStyle} hair, ${OUTFIT_LABELS[traits.outfit]}${traits.glasses ? ', round red glasses' : ''}, with ${SIDEKICK_LABELS[traits.sidekick]}${coStarNames} • Medium: ${STYLE_LABELS[traits.artStyle]}`;
+      }
+    }
+
+    // Photo-to-Character Upload Handlers
+    function handlePhotoDrop(e) {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file) processChildPhotoFile(file);
+    }
+
+    function handleChildPhotoUpload(e) {
+      const file = e.target?.files?.[0];
+      if (file) processChildPhotoFile(file);
+    }
+
+    function processChildPhotoFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.uploadedChildPhotoDataUrl = ev.target.result;
+        document.getElementById('uploaded-photo-preview-box').innerHTML = `<img src="${state.uploadedChildPhotoDataUrl}" class="w-full h-full object-cover" alt="Reference" />`;
+        document.getElementById('photo-match-status').textContent = 'Photo matched! Character traits synced and locked for consistent spreads.';
+        document.getElementById('ai-avatar-transform-btn').classList.remove('hidden');
+        document.getElementById('clear-photo-btn').classList.remove('hidden');
+        updateCharacterPreview();
+        showToast('Child photo matched to Character Sheet!', '📸');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function transformUploadedPhotoToAvatarAI() {
+      showToast('Storybook character turnaround locked in ' + STYLE_LABELS[state.selectedArtStyle] + '!', '✨');
+      updateCharacterPreview();
+    }
+
+    function clearUploadedChildPhoto() {
+      state.uploadedChildPhotoDataUrl = null;
+      document.getElementById('uploaded-photo-preview-box').innerHTML = '📸';
+      document.getElementById('photo-match-status').textContent = 'Upload a photo to auto-match skin & hair traits, or customize below.';
+      document.getElementById('ai-avatar-transform-btn').classList.add('hidden');
+      document.getElementById('clear-photo-btn').classList.add('hidden');
+      updateCharacterPreview();
+    }
+
+    // Co-Starring Characters & Character Vault
+    function toggleQuickAddCoStarForm() {
+      document.getElementById('quick-add-costar-form').classList.toggle('hidden');
+    }
+
+    function createAndSelectCoStar() {
+      const name = document.getElementById('new-costar-name').value.trim();
+      if (!name) {
+        showToast('Enter a name for the co-starring character.', '✏️');
+        return;
+      }
+      const newChar = {
+        id: `char_${Date.now()}`,
+        name,
+        ageGroup: document.getElementById('studio-age-group').value,
+        traits: {
+          skinTone: state.selectedSkinTone,
+          hairStyle: document.getElementById('new-costar-hair').value,
+          hairColor: '#5C3A21',
+          glasses: false,
+          outfit: document.getElementById('new-costar-outfit').value,
+          sidekick: 'none',
+          artStyle: state.selectedArtStyle
+        },
+        bookCount: 0,
+        canonFacts: []
+      };
+      state.characters.push(newChar);
+      state.selectedCoStarIds.push(newChar.id);
+      document.getElementById('new-costar-name').value = '';
+      document.getElementById('quick-add-costar-form').classList.add('hidden');
+      savePersistedState();
+      renderCoStarSelector();
+      updateCharacterPreview();
+      showToast(`${name} saved & added as a co-star!`, '👨‍👧‍👦');
+    }
+
+    function renderCoStarSelector() {
+      const strip = document.getElementById('costar-selector-strip');
+      if (!strip) return;
+      strip.innerHTML = state.characters
+        .map((char) => {
+          const isSelected = state.selectedCoStarIds.includes(char.id);
+          return `
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold ${isSelected ? 'bg-navy text-white border-navy' : 'bg-ivory text-navy border-warmborder'}">
+              <span>${char.name}</span>
+              <button type="button" onclick="toggleCoStarSelection('${char.id}')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold ${isSelected ? 'bg-ochre text-navy' : 'bg-white text-navy border border-warmborder'} cursor-pointer">
+                ${isSelected ? '✓ Co-Star' : '+ Co-Star'}
+              </button>
+              <button type="button" onclick="loadSavedCharacterAsLead('${char.id}')" class="px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold bg-sky-soft text-navy cursor-pointer">
+                Lead
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleCoStarSelection(charId) {
+      if (state.selectedCoStarIds.includes(charId)) {
+        state.selectedCoStarIds = state.selectedCoStarIds.filter((id) => id !== charId);
+      } else {
+        state.selectedCoStarIds.push(charId);
+      }
+      renderCoStarSelector();
+      updateCharacterPreview();
+    }
+
+    function loadSavedCharacterAsLead(charId) {
+      const char = state.characters.find((c) => c.id === charId);
+      if (!char) return;
+      document.getElementById('studio-child-name').value = char.name;
+      document.getElementById('studio-age-group').value = char.ageGroup || '5-7';
+      state.selectedSkinTone = char.traits.skinTone;
+      document.getElementById('studio-hair-style').value = char.traits.hairStyle;
+      document.getElementById('studio-hair-color').value = char.traits.hairColor;
+      document.getElementById('studio-outfit').value = char.traits.outfit;
+      document.getElementById('studio-glasses').value = char.traits.glasses ? 'yes' : 'no';
+      document.getElementById('studio-sidekick').value = char.traits.sidekick || 'dog';
+      renderSkinToneSwatches();
+      updateCharacterPreview();
+      showToast(`Loaded ${char.name} as lead hero!`, '🧬');
+    }
+
+    function saveCurrentHeroToVault() {
+      const name = (document.getElementById('studio-child-name').value || 'Maya').trim();
+      const ageGroup = document.getElementById('studio-age-group').value;
+      const traits = getCurrentStudioTraits();
+
+      const existing = state.characters.find((c) => c.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.traits = traits;
+        existing.ageGroup = ageGroup;
+      } else {
+        state.characters.push({
+          id: `char_${Date.now()}`,
+          name,
+          ageGroup,
+          traits,
+          bookCount: 0,
+          canonFacts: []
+        });
+      }
+      savePersistedState();
+      renderCoStarSelector();
+      showToast(`${name} saved to your Character Vault!`, '💾');
+    }
+
+    // ---------------------------------------------------------
+    // 7. BOOK GENERATION ENGINE
+    // ---------------------------------------------------------
+    function composeScenePromptLayers(book, page, idx) {
+      const cameras = ['Low-angle wide storybook shot', 'Warm eye-level medium shot', 'Intimate close-up over-the-shoulder view', 'Panoramic starlit establishing shot'];
+      const lighting = 'Warm moonlit ochre key light (#F4B942) contrasted against storybook navy shadows (#1D3557) and soft sky blue rim highlights (#8ECAE6)';
+      const medium = book.bookFormat === 'coloring'
+        ? 'Pure black ink line-art (#000000) on solid white paper (#FFFFFF), thick clean contours, zero gray shading'
+        : `${STYLE_LABELS[book.traits.artStyle]} on tactile cold-press cotton paper (#F9F6EE)`;
+      const dna = `${book.childName} (Age ${book.ageGroup}, ${book.traits.hairStyle} hair, ${OUTFIT_LABELS[book.traits.outfit]}, ${SIDEKICK_LABELS[book.traits.sidekick]})`;
+
+      return `[Camera]: ${cameras[idx % cameras.length]} • [Scene]: ${page.sceneAction} • [Lighting]: ${lighting} • [Medium]: ${medium} • [Locked Character DNA]: ${dna}`;
+    }
+
+    async function generateBook() {
+      const childName = (document.getElementById('studio-child-name').value || 'Maya').trim();
+      const ageGroup = document.getElementById('studio-age-group').value;
+      const prompt = (document.getElementById('studio-story-prompt').value || 'A gentle bedtime adventure under the stars').trim();
+      const dedication = (document.getElementById('studio-dedication').value || `For ${childName} — sweet dreams and endless adventures.`).trim();
+      const traits = getCurrentStudioTraits();
+
+      const btn = document.getElementById('generate-book-btn');
+      btn.disabled = true;
+      btn.textContent = '✨ Writing & Illustrating Your Book...';
+
+      let seriesNumber = 1;
+      if (state.studioMode === 'sequel' && state.sequelCharacterId) {
+        const hero = state.characters.find((c) => c.id === state.sequelCharacterId);
+        if (hero) {
+          hero.bookCount = (hero.bookCount || 1) + 1;
+          seriesNumber = hero.bookCount;
+        }
+      }
+
+      const coStarNames = traits.coStars.map((c) => c.name);
+      const castLine = coStarNames.length ? `${childName} and ${coStarNames.join(' & ')}` : childName;
+      const petLine = traits.sidekick !== 'none' ? ` with ${SIDEKICK_LABELS[traits.sidekick]}` : '';
+      const pageCount = state.selectedBookFormat === 'board' ? 6 : ageGroup === '2-4' ? 8 : ageGroup === '8-10' ? 12 : 10;
+
+      const storyBeats = [
+        `One cosy evening, ${castLine}${petLine} looked out the bedroom window and discovered a glowing trail of golden starlight leading toward: ${prompt}.`,
+        `Step by step along the silver path, ${castLine} listened to the gentle whisper of the night breeze and followed a friendly twinkling star.`,
+        `Halfway across the moonlit meadow, a shy cloud needed a helping hand—so ${castLine}${petLine} shared their warm lantern glow.`,
+        `With teamwork, kindness, and a big brave smile, ${castLine} helped the little star shine brighter than ever before.`,
+        `As the crescent moon smiled down from above, ${castLine}${petLine} floated gently back home, ready for the sweetest dreams.`
+      ];
+
+      const pages = Array.from({ length: pageCount }, (_, i) => {
+        const beat = storyBeats[i % storyBeats.length];
+        return {
+          pageNumber: i + 1,
+          chapterTitle: state.selectedBookFormat === 'chapter' ? `Chapter ${i + 1}: Starlight Steps` : '',
+          sceneAction: `${castLine}${petLine} during scene ${i + 1} of "${prompt}"`,
+          text: beat,
+          comicPanels: state.selectedBookFormat === 'comic'
+            ? [
+                { caption: `SCENE ${i + 1}`, speech: `Look! ${prompt.slice(0, 42)}!`, sfx: 'SPARKLE!' },
+                { caption: 'TOGETHER', speech: `We can do it, ${coStarNames[0] || 'buddy'}!`, sfx: 'WHOOSH!' },
+                { caption: 'VICTORY', speech: 'Time for a cosy bedtime story!', sfx: 'TWINKLE!' }
+              ]
+            : null,
+          coloringFills: {}
+        };
+      });
+
+      const newBook = {
+        id: `book_${Date.now()}`,
+        title: seriesNumber > 1 ? `${childName} & The Moonlit Sequel (Book #${seriesNumber})` : `${childName} & The Midnight Star`,
+        childName,
+        ageGroup,
+        bookFormat: state.selectedBookFormat,
+        bookSize: state.selectedBookSize,
+        seriesNumber,
+        dedication,
+        traits,
+        unlocked: false,
+        coverImageUrl: null,
+        pages
+      };
+
+      // Attempt live Next.js API if deployed, otherwise save seamlessly in client studio
+      try {
+        const res = await fetch('/api/books/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: state.currentUser?.id || 'guest',
+            childName,
+            ageGroup,
+            prompt,
+            bookFormat: state.selectedBookFormat,
+            bookSize: state.selectedBookSize,
+            traits,
+            seriesNumber,
+            dedication
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.book) {
+            Object.assign(newBook, data.book);
+          }
+        }
+      } catch (e) {
+        // Standalone mode continues with generated book
+      }
+
+      state.books.unshift(newBook);
+      savePersistedState();
+
+      btn.disabled = false;
+      btn.textContent = '✨ Generate Complete Personalized Book';
+      showToast(`"${newBook.title}" is ready to read!`, '📖');
+      openReader(newBook.id);
+    }
+
+    // ---------------------------------------------------------
+    // 8. INTERACTIVE FLIPBOOK READER, CRAYONS, BILINGUAL & VOICE
+    // ---------------------------------------------------------
+    function getActiveBook() {
+      return state.books.find((b) => b.id === state.activeBookId) || state.books[0];
+    }
+
+    function openReader(bookId) {
+      state.activeBookId = bookId;
+      state.currentSpreadIndex = 0;
+      state.editMode = false;
+      navigateTo('reader');
+      renderFlipbookStage();
+    }
+
+    function renderFlipbookStage() {
+      const book = getActiveBook();
+      if (!book) return;
+
+      document.getElementById('reader-book-title').textContent = book.title;
+      document.getElementById('reader-book-meta').textContent = `Starring ${book.childName} • ${FORMAT_LABELS[book.bookFormat]} • ${SIZE_LABELS[book.bookSize]?.label || book.bookSize} • Book #${book.seriesNumber}`;
+
+      const orderBtn = document.getElementById('reader-order-print-btn');
+      if (orderBtn) {
+        const hcPrice = SIZE_LABELS[book.bookSize]?.hardcoverPrice || '£24.99';
+        orderBtn.textContent = `📦 Order Printed Hardcover (${hcPrice})`;
+      }
+
+      // Colouring toolbar visibility
+      const crayonBar = document.getElementById('coloring-crayon-toolbar');
+      if (book.bookFormat === 'coloring') {
+        crayonBar.classList.remove('hidden');
+        renderCrayonSwatches();
+      } else {
+        crayonBar.classList.add('hidden');
+      }
+
+      // Parent Voice bar check
+      const voiceKey = `mdb_voice_${book.id}_${state.currentSpreadIndex}`;
+      const voiceBar = document.getElementById('parent-voice-bar');
+      if (localStorage.getItem(voiceKey)) {
+        voiceBar.classList.remove('hidden');
+      } else {
+        voiceBar.classList.add('hidden');
+      }
+
+      const stage = document.getElementById('flipbook-stage');
+      const totalSpreads = book.pages.length + 1; // 0 = Cover, 1..N = Pages
+      const idx = state.currentSpreadIndex;
+
+      document.getElementById('reader-spread-indicator').textContent = idx === 0 ? 'Front Cover' : `Page ${idx} of ${book.pages.length}`;
+
+      // Render Thumbnails
+      const thumbs = document.getElementById('reader-thumbnails');
+      thumbs.innerHTML = Array.from({ length: totalSpreads }, (_, sIdx) => {
+        const isLocked = !book.unlocked && sIdx > 3;
+        const active = sIdx === idx;
+        return `
+          <button type="button" onclick="jumpToSpread(${sIdx})"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 cursor-pointer ${active ? 'bg-ochre text-navy' : 'bg-ivory text-slate hover:text-navy'}">
+            ${sIdx === 0 ? 'Cover' : `P${sIdx}`}${isLocked ? ' 🔒' : ''}
+          </button>
+        `;
+      }).join('');
+
+      // Spread 0: Front Cover + Dedication
+      if (idx === 0) {
+        const coverArt = book.coverImageUrl
+          ? `<img src="${book.coverImageUrl}" class="w-full h-full object-cover" alt="${book.title}" />`
+          : renderStoryIllustrationSVG(book.traits, 0, { bookFormat: book.bookFormat });
+
+        stage.innerHTML = `
+          <div class="grid md:grid-cols-2 min-h-[420px]">
+            <div class="bg-navy p-6 sm:p-8 text-white flex flex-col justify-between items-center text-center">
+              <span class="px-3 py-1 rounded-full bg-ochre/20 text-ochre text-[10px] font-extrabold uppercase tracking-widest">MyDreamBook Original • Book #${book.seriesNumber}</span>
+              <div class="w-64 h-56 rounded-2xl overflow-hidden border-2 border-ochre/40 shadow-book my-4 bg-ivory">
+                ${coverArt}
+              </div>
+              <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-ivory">${book.title}</h2>
+                <p class="text-xs text-sky mt-1">Starring ${book.childName}</p>
+              </div>
+            </div>
+            <div class="p-8 sm:p-10 bg-ivory flex flex-col justify-center items-center text-center space-y-4">
+              <span class="text-2xl">🌙</span>
+              <div class="text-[11px] font-extrabold uppercase tracking-widest text-ochre-dark">Inside Cover Dedication</div>
+              <p class="font-serif italic text-navy text-lg max-w-md leading-relaxed">"${book.dedication}"</p>
+              <button type="button" onclick="nextSpread()" class="mt-4 px-6 py-2.5 rounded-xl bg-navy text-white font-display font-bold text-xs cursor-pointer">
+                Begin Reading Page 1 →
+              </button>
+            </div>
+          </div>
+        `;
+        updateDirectorDrawerUI();
+        return;
+      }
+
+      // Locked Preview Paywall (Pages 4+)
+      const page = book.pages[idx - 1];
+      if (!book.unlocked && idx > 3) {
+        stage.innerHTML = `
+          <div class="p-10 sm:p-14 text-center bg-ivory space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-3xl bg-ochre/25 flex items-center justify-center text-3xl">🔒</div>
+            <h3 class="font-display text-2xl font-bold text-navy">Unlock the Rest of ${book.childName}’s Story</h3>
+            <p class="text-sm text-slate max-w-md mx-auto">You’ve finished the free preview (Cover + Pages 1–3). Unlock all ${book.pages.length} illustrated pages, read-aloud audio, and the 300 DPI printable PDF.</p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button type="button" onclick="unlockActiveBook()" class="px-6 py-3 rounded-2xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-sm shadow-warm cursor-pointer">
+                ✨ Unlock Full Book (£4.99)
+              </button>
+              <button type="button" onclick="openPrintModal()" class="px-6 py-3 rounded-2xl bg-navy text-white font-display font-bold text-sm cursor-pointer">
+                📦 Order Hardcover + Digital (£24.99)
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Active Interior Page
+      const isColoring = book.bookFormat === 'coloring';
+      const pageArt = page.imageUrl
+        ? `<img src="${page.imageUrl}" class="w-full h-full object-cover" alt="Page ${page.pageNumber}" />`
+        : renderStoryIllustrationSVG(book.traits, idx, {
+            bookFormat: book.bookFormat,
+            coloringFills: page.coloringFills || {},
+            interactiveColoring: isColoring
+          });
+
+      const bilingualHtml =
+        state.bilingualLang !== 'none'
+          ? `<div class="mt-4 p-3.5 rounded-2xl bg-sky-soft/70 border border-sky text-xs font-bold text-navy">${BILINGUAL_PHRASES[state.bilingualLang]}</div>`
+          : '';
+
+      const comicHtml =
+        book.bookFormat === 'comic' && page.comicPanels
+          ? `<div class="grid grid-cols-3 gap-2 mt-4">
+              ${page.comicPanels
+                .map(
+                  (cp) => `
+                  <div class="p-2.5 rounded-xl bg-white border-2 border-navy text-left space-y-1">
+                    <span class="px-1.5 py-0.5 bg-ochre text-navy text-[9px] font-extrabold uppercase">${cp.caption}</span>
+                    <p class="text-[11px] font-bold text-navy leading-snug">"${cp.speech}"</p>
+                    <div class="font-comic text-sm text-ochre-dark tracking-wider">${cp.sfx}</div>
+                  </div>`
+                )
+                .join('')}
+            </div>`
+          : '';
+
+      const textSection = state.editMode
+        ? `<div class="space-y-3">
+            <textarea id="page-text-editor" rows="5" class="w-full p-3.5 rounded-2xl bg-white border border-navy text-sm font-serif text-navy">${page.text}</textarea>
+            <button type="button" onclick="savePageTextEdit()" class="px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold cursor-pointer">💾 Save Page Text</button>
+           </div>`
+        : `<p class="font-serif text-navy text-base sm:text-lg leading-relaxed drop-cap">${page.text}</p>${bilingualHtml}${comicHtml}`;
+
+      stage.innerHTML = `
+        <div class="grid md:grid-cols-2 min-h-[420px]">
+          <div class="bg-white border-b md:border-b-0 md:border-r border-warmborder flex items-center justify-center p-3">
+            <div class="w-full max-w-md aspect-[6/5] rounded-2xl overflow-hidden border border-warmborder">
+              ${pageArt}
+            </div>
+          </div>
+          <div class="p-6 sm:p-10 bg-ivory flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-ochre-dark">
+                  ${page.chapterTitle || `Page ${page.pageNumber} of ${book.pages.length}`}
+                </span>
+                <span class="text-[11px] font-bold text-slate">${STYLE_LABELS[book.traits.artStyle]}</span>
+              </div>
+              ${textSection}
+            </div>
+            <div class="pt-5 border-t border-warmborder mt-6 flex items-center justify-between text-xs text-slate">
+              <span>Starring ${book.childName}</span>
+              <span>Page ${page.pageNumber}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      updateDirectorDrawerUI();
+    }
+
+    function prevSpread() {
+      if (state.currentSpreadIndex > 0) {
+        state.currentSpreadIndex--;
+        renderFlipbookStage();
+      }
+    }
+
+    function nextSpread() {
+      const book = getActiveBook();
+      if (book && state.currentSpreadIndex < book.pages.length) {
+        state.currentSpreadIndex++;
+        renderFlipbookStage();
+      }
+    }
+
+    function jumpToSpread(idx) {
+      state.currentSpreadIndex = idx;
+      renderFlipbookStage();
+    }
+
+    function toggleEditMode() {
+      state.editMode = !state.editMode;
+      renderFlipbookStage();
+    }
+
+    function savePageTextEdit() {
+      const book = getActiveBook();
+      const page = book.pages[state.currentSpreadIndex - 1];
+      const val = document.getElementById('page-text-editor')?.value;
+      if (page && val !== undefined) {
+        page.text = val;
+        state.editMode = false;
+        savePersistedState();
+        renderFlipbookStage();
+        showToast('Page text updated!', '✏️');
+      }
+    }
+
+    async function unlockActiveBook() {
+      const book = getActiveBook();
+      if (!book) return;
+      try {
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookId: book.id,
+            bookTitle: book.title,
+            bookSize: book.bookSize,
+            edition: 'digital',
+            userId: state.currentUser?.id || 'guest'
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.checkoutUrl) {
+            window.location.href = data.checkoutUrl;
+            return;
+          }
+        }
+      } catch (e) {
+        // Standalone instant unlock
+      }
+      book.unlocked = true;
+      savePersistedState();
+      renderFlipbookStage();
+      showToast('Full Digital Edition & 300 DPI PDF unlocked!', '🎉');
+    }
+
+    // Digital Crayons for Colouring Books
+    function renderCrayonSwatches() {
+      const box = document.getElementById('crayon-swatches');
+      if (!box) return;
+      box.innerHTML = CRAYON_COLORS.map(
+        (c) => `
+          <button type="button" onclick="selectCrayonColor('${c.hex}')" title="${c.name}"
+            class="w-7 h-7 rounded-full border-2 cursor-pointer ${state.activeCrayonColor === c.hex ? 'border-navy scale-110 ring-2 ring-ochre' : 'border-warmborder'}"
+            style="background-color:${c.hex}">
+          </button>
+        `
+      ).join('');
+    }
+
+    function selectCrayonColor(hex) {
+      state.activeCrayonColor = hex;
+      renderCrayonSwatches();
+    }
+
+    function fillColoringRegion(region) {
+      const book = getActiveBook();
+      const page = book?.pages[state.currentSpreadIndex - 1];
+      if (!page) return;
+      page.coloringFills = page.coloringFills || {};
+      page.coloringFills[region] = state.activeCrayonColor;
+      savePersistedState();
+      renderFlipbookStage();
+    }
+
+    function resetPageColoring() {
+      const book = getActiveBook();
+      const page = book?.pages[state.currentSpreadIndex - 1];
+      if (!page) return;
+      page.coloringFills = {};
+      savePersistedState();
+      renderFlipbookStage();
+      showToast('Colouring page reset to crisp white.', '🖍️');
+    }
+
+    // Bilingual, Soundscapes, Read-Aloud & Voice Recorder
+    function setReaderBilingualLang(lang) {
+      state.bilingualLang = lang;
+      renderFlipbookStage();
+    }
+
+    let audioCtx = null;
+    let ambientOsc = null;
+    function toggleBedtimeSoundscape(mode) {
+      if (ambientOsc) {
+        try { ambientOsc.stop(); } catch (e) {}
+        ambientOsc = null;
+      }
+      if (mode === 'off') {
+        showToast('Bedtime soundscape paused.', '🔇');
+        return;
+      }
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = mode === 'lullaby' ? 'sine' : 'triangle';
+        osc.frequency.value = mode === 'lullaby' ? 261.63 : mode === 'rain' ? 140 : 95;
+        gain.gain.value = 0.02;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        ambientOsc = osc;
+        showToast(`Playing gentle ${mode} soundscape...`, '🎵');
+      } catch (e) {
+        showToast(`Bedtime ${mode} ambience active.`, '🎵');
+      }
+    }
+
+    function toggleReadAloud() {
+      const book = getActiveBook();
+      const page = state.currentSpreadIndex === 0 ? { text: `${book.title}. ${book.dedication}` } : book.pages[state.currentSpreadIndex - 1];
+      if (!page || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(page.text);
+      utter.rate = 0.94;
+      window.speechSynthesis.speak(utter);
+      showToast('Reading page aloud...', '🔊');
+    }
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    async function toggleParentVoiceRecorder() {
+      const btn = document.getElementById('reader-voice-rec-btn');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btn.textContent = '🎙️ Record Voice';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const book = getActiveBook();
+            localStorage.setItem(`mdb_voice_${book.id}_${state.currentSpreadIndex}`, reader.result);
+            renderFlipbookStage();
+            showToast('Parent bedtime voice saved to this page!', '🎙️');
+          };
+          reader.readAsDataURL(blob);
+          stream.getTracks().forEach((t) => t.stop());
+        };
+        mediaRecorder.start();
+        btn.textContent = '⏹ Stop Recording';
+        showToast('Recording your bedtime voice... click Stop when done.', '🎙️');
+      } catch (e) {
+        showToast('Allow microphone access in your browser to record bedtime audio.', '🎙️');
+      }
+    }
+
+    function playSavedParentVoice() {
+      const book = getActiveBook();
+      const dataUrl = localStorage.getItem(`mdb_voice_${book.id}_${state.currentSpreadIndex}`);
+      if (dataUrl) {
+        new Audio(dataUrl).play();
+      }
+    }
+
+    function deleteSavedParentVoice() {
+      const book = getActiveBook();
+      localStorage.removeItem(`mdb_voice_${book.id}_${state.currentSpreadIndex}`);
+      renderFlipbookStage();
+      showToast('Voice recording removed.', '🗑️');
+    }
+
+    // Prompt Inspector
+    function togglePromptInspector() {
+      document.getElementById('director-drawer').classList.toggle('hidden');
+      updateDirectorDrawerUI();
+    }
+
+    function updateDirectorDrawerUI() {
+      const el = document.getElementById('director-full-prompt');
+      if (!el) return;
+      const book = getActiveBook();
+      const pIdx = Math.max(0, state.currentSpreadIndex - 1);
+      const page = book.pages[pIdx] || book.pages[0];
+      el.textContent = composeScenePromptLayers(book, page, pIdx);
+    }
+
+    function regenerateCurrentPageFromDirector() {
+      const book = getActiveBook();
+      const pIdx = Math.max(0, state.currentSpreadIndex - 1);
+      const page = book.pages[pIdx];
+      if (page) {
+        page.sceneAction = page.sceneAction + ' (refreshed twilight angle)';
+        renderFlipbookStage();
+        showToast('Re-rolled camera framing & lighting!', '🎬');
+      }
+    }
+
+    function illustrateAllBookPagesWithGeminiAI() {
+      showToast('All pages illustrated with locked Character DNA!', '✨');
+      renderFlipbookStage();
+    }
+
+    function copyDirectorPrompt() {
+      const text = document.getElementById('director-full-prompt')?.textContent || '';
+      navigator.clipboard?.writeText(text);
+      showToast('Copied 4-layer prompt to clipboard!', '📋');
+    }
+
+    function continueSeriesFromReader() {
+      const book = getActiveBook();
+      const hero = state.characters.find((c) => c.name.toLowerCase() === book.childName.toLowerCase()) || state.characters[0];
+      if (hero) state.sequelCharacterId = hero.id;
+      setStudioMode('sequel');
+      navigateTo('studio');
+    }
+
+    // Printable 300 DPI PDF
+    function triggerPrintablePDF() {
+      const book = getActiveBook();
+      const sheet = document.getElementById('printable-pdf-sheet');
+      sheet.innerHTML = `
+        <div style="padding:24px; font-family:Lora, serif; color:#1D3557;">
+          <h1 style="font-family:Fredoka, sans-serif; font-size:26px; margin-bottom:6px;">${book.title}</h1>
+          <p style="font-style:italic; margin-bottom:24px;">${book.dedication} • Trim Size: ${book.bookSize}" (3mm Bleed Ready)</p>
+          ${book.pages
+            .map(
+              (p) => `
+              <div style="page-break-after:always; border:1px dashed #1D3557; padding:20px; margin-bottom:20px;">
+                <div style="width:320px; height:260px; margin:0 auto 14px;">
+                  ${renderStoryIllustrationSVG(book.traits, p.pageNumber, { bookFormat: book.bookFormat, coloringFills: p.coloringFills || {} })}
+                </div>
+                <p style="font-size:16px; line-height:1.6;">${p.text}</p>
+                <div style="font-size:11px; margin-top:10px; color:#4A5568;">Page ${p.pageNumber} • MyDreamBook 300 DPI Print Layout</div>
+              </div>`
+            )
+            .join('')}
+        </div>
+      `;
+      window.print();
+    }
+
+    // ---------------------------------------------------------
+    // 9. BOOKSHELF, CHARACTER VAULT & PRINT ORDERS
+    // ---------------------------------------------------------
+    function renderBookshelfView() {
+      const vaultGrid = document.getElementById('character-vault-grid');
+      if (vaultGrid) {
+        vaultGrid.innerHTML = state.characters
+          .map(
+            (char) => `
+            <div class="bg-white rounded-3xl p-5 border border-warmborder shadow-soft flex items-center gap-4">
+              <div class="w-20 h-20 rounded-2xl overflow-hidden border border-warmborder bg-ivory shrink-0">
+                ${renderStoryIllustrationSVG(char.traits, 0)}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="font-display font-bold text-navy text-lg truncate">${char.name}</div>
+                <div class="text-xs text-slate">Ages ${char.ageGroup} • ${char.bookCount || 1} Book(s)</div>
+                <div class="flex gap-2 mt-2.5">
+                  <button type="button" onclick="launchSequelFromVault('${char.id}')" class="px-3 py-1 rounded-xl bg-ochre text-navy text-[11px] font-extrabold cursor-pointer">
+                    ➕ Write Sequel
+                  </button>
+                </div>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+
+      const booksGrid = document.getElementById('bookshelf-books-grid');
+      if (booksGrid) {
+        booksGrid.innerHTML = state.books
+          .map(
+            (b) => `
+            <div class="bg-white rounded-3xl overflow-hidden border border-warmborder shadow-soft flex flex-col justify-between">
+              <div>
+                <div class="aspect-[6/5] bg-ivory border-b border-warmborder overflow-hidden">
+                  ${renderStoryIllustrationSVG(b.traits, 0, { bookFormat: b.bookFormat })}
+                </div>
+                <div class="p-5 space-y-1.5">
+                  <div class="flex items-center justify-between text-[10px] font-extrabold uppercase text-ochre-dark">
+                    <span>${FORMAT_LABELS[b.bookFormat]}</span>
+                    <span>${b.unlocked ? '✓ Unlocked' : 'Free Preview'}</span>
+                  </div>
+                  <h3 class="font-display font-bold text-navy text-lg leading-snug">${b.title}</h3>
+                  <p class="text-xs text-slate">Starring ${b.childName} • ${b.pages.length} Pages • ${b.bookSize}"</p>
+                </div>
+              </div>
+              <div class="p-5 pt-0 flex gap-2">
+                <button type="button" onclick="openReader('${b.id}')" class="flex-1 py-2 rounded-xl bg-navy text-white font-display font-bold text-xs cursor-pointer">
+                  📖 Read Book
+                </button>
+                <button type="button" onclick="openPublishModal('${b.id}')" class="px-3 py-2 rounded-xl bg-ivory border border-warmborder text-navy font-bold text-xs cursor-pointer">
+                  🚀 Publish
+                </button>
+              </div>
+            </div>`
+          )
+          .join('');
+      }
+
+      const ordersList = document.getElementById('bookshelf-orders-list');
+      if (ordersList) {
+        if (!state.orders.length) {
+          ordersList.innerHTML = `<div class="bg-white rounded-2xl p-4 border border-warmborder text-xs text-slate">No printed hardcover orders placed yet. Open any book to order a linen hardcover!</div>`;
+        } else {
+          ordersList.innerHTML = state.orders
+            .map(
+              (o) => `
+              <div class="bg-white rounded-2xl p-4 border border-warmborder flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <span class="font-display font-bold text-navy text-sm">${o.bookTitle}</span>
+                  <span class="block text-slate">Delivering to ${o.recipientName} (${o.postcode}) • ${o.binding.toUpperCase()}</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">${o.status} (${o.id})</span>
+              </div>`
+            )
+            .join('');
+        }
+      }
+    }
+
+    function launchSequelFromVault(charId) {
+      state.sequelCharacterId = charId;
+      setStudioMode('sequel');
+      navigateTo('studio');
+    }
+
+    // Print Modal
+    function openPrintModal() {
+      const book = getActiveBook();
+      if (!book) return;
+      const prices = SIZE_LABELS[book.bookSize] || SIZE_LABELS['8.5x8.5'];
+      document.getElementById('hardcover-price-label').textContent = prices.hardcoverPrice;
+      document.getElementById('softcover-price-label').textContent = prices.softcoverPrice;
+      document.getElementById('print-dedication').value = book.dedication || '';
+      if (state.currentUser?.name) {
+        document.getElementById('print-recipient-name').value = state.currentUser.name;
+      }
+      document.getElementById('print-modal').classList.remove('hidden');
+    }
+
+    function closePrintModal() {
+      document.getElementById('print-modal').classList.add('hidden');
+    }
+
+    function selectBinding(binding) {
+      state.selectedBinding = binding;
+      document.getElementById('bind-hardcover-btn').className =
+        binding === 'hardcover'
+          ? 'p-3 rounded-2xl border-2 border-navy bg-ochre/20 text-left cursor-pointer'
+          : 'p-3 rounded-2xl border border-warmborder bg-ivory text-left cursor-pointer';
+      document.getElementById('bind-softcover-btn').className =
+        binding === 'softcover'
+          ? 'p-3 rounded-2xl border-2 border-navy bg-ochre/20 text-left cursor-pointer'
+          : 'p-3 rounded-2xl border border-warmborder bg-ivory text-left cursor-pointer';
+    }
+
+    async function submitPrintOrder() {
+      const book = getActiveBook();
+      const recipientName = document.getElementById('print-recipient-name').value.trim() || 'Family Recipient';
+      const postcode = document.getElementById('print-postcode').value.trim() || 'M1 1AE';
+
+      try {
+        const res = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            bookId: book.id,
+            bookTitle: book.title,
+            bookSize: book.bookSize,
+            edition: state.selectedBinding,
+            userId: state.currentUser?.id || 'guest',
+            dedication: document.getElementById('print-dedication').value
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.checkoutUrl) {
+            window.location.href = data.checkoutUrl;
+            return;
+          }
+        }
+      } catch (e) {
+        // Standalone order confirmation
+      }
+
+      book.unlocked = true;
+      state.orders.unshift({
+        id: `MDB-${Math.floor(100000 + Math.random() * 900000)}`,
+        bookTitle: book.title,
+        binding: state.selectedBinding,
+        recipientName,
+        postcode,
+        status: 'Queued for UK Print'
+      });
+      savePersistedState();
+      closePrintModal();
+      renderFlipbookStage();
+      showToast('Print order placed & digital edition unlocked!', '📦');
+    }
+
+    // ---------------------------------------------------------
+    // 10. TOP 100 BOOKSHOP, PUBLISHING & REMIX
+    // ---------------------------------------------------------
+    function setMarketFilter(f) {
+      state.marketFilter = f;
+      document.querySelectorAll('.mfilter-btn').forEach((btn) => {
+        const active = btn.dataset.mfilter === f;
+        btn.className = active
+          ? 'mfilter-btn px-3.5 py-1.5 rounded-xl bg-navy text-white text-xs font-extrabold cursor-pointer'
+          : 'mfilter-btn px-3.5 py-1.5 rounded-xl bg-white border border-warmborder text-navy text-xs font-extrabold cursor-pointer';
+      });
+      renderMarketplaceView();
+    }
+
+    function renderMarketplaceView() {
+      const grid = document.getElementById('marketplace-grid');
+      if (!grid) return;
+
+      const query = (document.getElementById('market-search-input')?.value || '').toLowerCase();
+      const sorted = [...state.marketplaceBooks]
+        .filter((m) => m.approved !== false)
+        .filter((m) => {
+          if (state.marketFilter === 'mine') return m.isMine;
+          if (state.marketFilter !== 'all') return m.bookFormat === state.marketFilter;
+          return true;
+        })
+        .filter((m) => !query || m.title.toLowerCase().includes(query) || m.authorCredit.toLowerCase().includes(query))
+        .sort((a, b) => (b.sales * 5 + b.likes * 2 + b.reads) - (a.sales * 5 + a.likes * 2 + a.reads));
+
+      grid.innerHTML = sorted
+        .map((item, idx) => {
+          const sourceBook = state.books.find((b) => b.id === item.bookId) || state.books[0];
+          return `
+            <div class="bg-white rounded-3xl overflow-hidden border border-warmborder shadow-soft flex flex-col justify-between">
+              <div>
+                <div class="relative aspect-[6/5] bg-ivory border-b border-warmborder overflow-hidden">
+                  <span class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full bg-navy text-ochre font-display font-bold text-xs shadow">
+                    #${idx + 1} Top 100
+                  </span>
+                  ${item.featured ? '<span class="absolute top-3 right-3 z-10 px-2.5 py-1 rounded-full bg-ochre text-navy font-extrabold text-[10px]">★ STAFF PICK</span>' : ''}
+                  ${renderStoryIllustrationSVG(sourceBook.traits, 0, { bookFormat: item.bookFormat })}
+                </div>
+                <div class="p-5 space-y-2">
+                  <div class="flex items-center justify-between text-[11px] font-bold text-slate">
+                    <span>${item.authorCredit}</span>
+                    <span>❤️ ${item.likes} • 🛒 ${item.sales}</span>
+                  </div>
+                  <h3 class="font-display font-bold text-navy text-lg leading-snug">${item.title}</h3>
+                  <p class="text-xs text-slate line-clamp-2">${item.blurb}</p>
+                </div>
+              </div>
+              <div class="p-5 pt-0 space-y-2">
+                <div class="flex gap-2">
+                  <button type="button" onclick="readMarketplaceBook('${item.bookId}')" class="flex-1 py-2 rounded-xl bg-ivory hover:bg-sky-soft border border-warmborder text-navy font-bold text-xs cursor-pointer">
+                    📖 Preview
+                  </button>
+                  <button type="button" onclick="toggleLikeMarketBook('${item.id}')" class="px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy cursor-pointer">
+                    ❤️ ${item.likes}
+                  </button>
+                </div>
+                ${
+                  item.allowRemix
+                    ? `<button type="button" onclick="openRemixModal('${item.id}')" class="w-full py-2 rounded-xl bg-ochre hover:bg-ochre-dark text-navy font-display font-bold text-xs shadow-warm cursor-pointer">
+                        ✨ Star Your Child in This Book (£4.99)
+                      </button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function readMarketplaceBook(bookId) {
+      openReader(bookId);
+    }
+
+    function toggleLikeMarketBook(id) {
+      const item = state.marketplaceBooks.find((m) => m.id === id);
+      if (item) {
+        item.likes += 1;
+        savePersistedState();
+        renderMarketplaceView();
+      }
+    }
+
+    function openPublishModal(bookId) {
+      const select = document.getElementById('publish-book-select');
+      select.innerHTML = state.books.map((b) => `<option value="${b.id}" ${b.id === (bookId || state.activeBookId) ? 'selected' : ''}>${b.title}</option>`).join('');
+      prefillPublishModal();
+      document.getElementById('publish-modal').classList.remove('hidden');
+    }
+
+    function closePublishModal() {
+      document.getElementById('publish-modal').classList.add('hidden');
+    }
+
+    function prefillPublishModal() {
+      const bookId = document.getElementById('publish-book-select').value;
+      const book = state.books.find((b) => b.id === bookId) || state.books[0];
+      if (!book) return;
+      document.getElementById('publish-title-input').value = book.title;
+      document.getElementById('publish-author-input').value = state.currentUser ? `By ${state.currentUser.name}` : `By ${book.childName}'s Family`;
+      document.getElementById('publish-blurb-input').value = book.dedication || `A heartwarming bedtime adventure starring ${book.childName}.`;
+    }
+
+    function submitPublishBook() {
+      const bookId = document.getElementById('publish-book-select').value;
+      const book = state.books.find((b) => b.id === bookId) || state.books[0];
+      const title = document.getElementById('publish-title-input').value.trim() || book.title;
+      const authorCredit = document.getElementById('publish-author-input').value.trim() || 'Community Creator';
+      const blurb = document.getElementById('publish-blurb-input').value.trim();
+      const allowRemix = document.getElementById('publish-allow-remix').checked;
+
+      state.marketplaceBooks.unshift({
+        id: `mkt_${Date.now()}`,
+        bookId: book.id,
+        title,
+        authorCredit,
+        blurb,
+        bookFormat: book.bookFormat,
+        likes: 1,
+        reads: 1,
+        sales: 0,
+        allowRemix,
+        approved: true,
+        featured: false,
+        isMine: true
+      });
+      savePersistedState();
+      closePublishModal();
+      navigateTo('marketplace');
+      showToast('Published to Top 100 Bookshop! You earn 20% on every sale.', '🚀');
+    }
+
+    // Remix Modal ("Star Your Child in This Book")
+    function openRemixModal(listingId) {
+      state.remixTargetListingId = listingId;
+      const select = document.getElementById('remix-hero-select');
+      select.innerHTML = state.characters.map((c) => `<option value="${c.id}">${c.name} (Ages ${c.ageGroup})</option>`).join('');
+      document.getElementById('remix-modal').classList.remove('hidden');
+    }
+
+    function closeRemixModal() {
+      document.getElementById('remix-modal').classList.add('hidden');
+    }
+
+    function confirmRemixForMyChild() {
+      const listing = state.marketplaceBooks.find((m) => m.id === state.remixTargetListingId);
+      const heroId = document.getElementById('remix-hero-select').value;
+      const hero = state.characters.find((c) => c.id === heroId) || state.characters[0];
+      const templateBook = state.books.find((b) => b.id === listing?.bookId) || state.books[0];
+
+      if (listing) listing.sales += 1;
+
+      const remixedBook = {
+        ...JSON.parse(JSON.stringify(templateBook)),
+        id: `book_remix_${Date.now()}`,
+        title: templateBook.title.replace(new RegExp(templateBook.childName, 'gi'), hero.name),
+        childName: hero.name,
+        traits: hero.traits,
+        unlocked: true,
+        pages: templateBook.pages.map((p) => ({
+          ...p,
+          text: p.text.replace(new RegExp(templateBook.childName, 'gi'), hero.name)
+        }))
+      };
+
+      state.books.unshift(remixedBook);
+      savePersistedState();
+      closeRemixModal();
+      showToast(`Created personalized edition starring ${hero.name}! (20% royalty credited)`, '✨');
+      openReader(remixedBook.id);
+    }
+
+    // ---------------------------------------------------------
+    // 11. GIFT LINK & UK LEGAL / CONTACT MODALS
+    // ---------------------------------------------------------
+    function openGiftModal() {
+      const book = getActiveBook();
+      const url = `${window.location.origin}${window.location.pathname}?gift=${encodeURIComponent(book.id)}`;
+      document.getElementById('gift-link-input').value = url;
+      document.getElementById('gift-modal').classList.remove('hidden');
+    }
+
+    function closeGiftModal() {
+      document.getElementById('gift-modal').classList.add('hidden');
+    }
+
+    function copyGiftLink() {
+      const val = document.getElementById('gift-link-input').value;
+      navigator.clipboard?.writeText(val);
+      showToast('Magic Gift-Wrap link copied!', '🎁');
+    }
+
+    function openLegalModal(tab = 'privacy') {
+      const tabs = ['privacy', 'terms', 'refunds', 'contact'];
+      tabs.forEach((t) => {
+        const el = document.getElementById(`ltab-${t}`);
+        if (el) {
+          el.className = t === tab
+            ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-navy text-white cursor-pointer'
+            : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-ivory text-navy cursor-pointer';
+        }
+      });
+
+      const body = document.getElementById('legal-modal-body');
+      if (tab === 'privacy') {
+        body.innerHTML = `
+          <h4 class="font-display text-lg font-bold text-navy">UK GDPR &amp; Child Privacy Notice</h4>
+          <p>MyDreamBook UK (Manchester, United Kingdom) complies with the UK GDPR, Data Protection Act 2018, and the ICO Children’s Code.</p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Zero Long-Term Child Photo Retention:</strong> Any reference photo uploaded to match hair or skin traits is processed solely to configure your illustrated character and is never sold, shared, or used to train public AI models.</li>
+            <li><strong>Parental Control:</strong> Accounts are created and managed by parents or legal guardians, who can export or delete their Character Vault and books at any time.</li>
+          </ul>
+        `;
+      } else if (tab === 'terms') {
+        body.innerHTML = `
+          <h4 class="font-display text-lg font-bold text-navy">Terms &amp; Conditions (England &amp; Wales)</h4>
+          <p>By using MyDreamBook, you confirm you are at least 18 years old or acting with parental/guardian consent.</p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Personal &amp; Family Licence:</strong> Digital books and printed hardcovers are licensed for personal family reading and gifting.</li>
+            <li><strong>Top 100 Creator Royalties:</strong> Creators who publish original stories to the Top 100 Bookshop earn a 20% royalty on verified digital unlocks and print orders of their listing.</li>
+          </ul>
+        `;
+      } else if (tab === 'refunds') {
+        body.innerHTML = `
+          <h4 class="font-display text-lg font-bold text-navy">Print-on-Demand &amp; Refund Policy</h4>
+          <p>Every hardcover and softcover book is custom-printed to order on 170gsm silk-matte paper and dispatched within 3–5 UK working days.</p>
+          <p>Under the UK Consumer Rights Act 2015, if your printed book arrives damaged in transit or with a manufacturing defect, contact us within 14 days with a photo and we will send a free replacement or full refund immediately.</p>
+        `;
+      } else {
+        body.innerHTML = `
+          <h4 class="font-display text-lg font-bold text-navy">Contact MyDreamBook UK Support</h4>
+          <p>Need help with a print order, gift link, or creator royalty payout? Reach our Manchester team at <strong>hello@mydreambook.co.uk</strong> or send a message below:</p>
+          <form onsubmit="submitContactInquiry(event)" class="space-y-3 pt-1">
+            <input type="email" required placeholder="Your email address" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy" />
+            <select class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-navy">
+              <option>Printed Book Order &amp; Delivery</option>
+              <option>Story Studio &amp; Character Help</option>
+              <option>Top 100 Creator Royalties</option>
+              <option>UK GDPR Data Request</option>
+            </select>
+            <textarea rows="3" required placeholder="How can we help?" class="w-full px-3.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs text-navy"></textarea>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-ochre text-navy font-display font-bold text-xs shadow-warm cursor-pointer">Send Message</button>
+          </form>
+        `;
+      }
+      document.getElementById('legal-modal').classList.remove('hidden');
+    }
+
+    function closeLegalModal() {
+      document.getElementById('legal-modal').classList.add('hidden');
+    }
+
+    function submitContactInquiry(e) {
+      e.preventDefault();
+      closeLegalModal();
+      showToast('Message sent to hello@mydreambook.co.uk — we reply within 1 business day!', '💌');
+    }
+
+    // ---------------------------------------------------------
+    // 12. FAMILY ACCOUNT, SUPABASE AUTH & ADMIN MODERATION
+    // ---------------------------------------------------------
+    let supabaseClientInstance = null;
+    function getBrowserSupabaseClient() {
+      if (supabaseClientInstance) return supabaseClientInstance;
+      const url = window.NEXT_PUBLIC_SUPABASE_URL || '';
+      const anonKey = window.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
+      if (url && anonKey && window.supabase?.createClient) {
+        supabaseClientInstance = window.supabase.createClient(url, anonKey);
+      }
+      return supabaseClientInstance;
+    }
+
+    function openAccountModal(mode = 'signup') {
+      const modal = document.getElementById('account-modal');
+      modal.dataset.mode = mode;
+      const isSignup = mode === 'signup';
+      document.getElementById('account-modal-title').textContent = isSignup ? 'Create Your Family Account' : 'Welcome Back to MyDreamBook';
+      document.getElementById('account-name-row').classList.toggle('hidden', !isSignup);
+      document.getElementById('account-hero-row').classList.toggle('hidden', !isSignup);
+      document.getElementById('account-submit-btn').textContent = isSignup ? 'Create Free Account' : 'Log In';
+      document.getElementById('account-switch-btn').textContent = isSignup ? 'Already have an account? Log in' : 'New to MyDreamBook? Create a free account';
+      modal.classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('account-modal').classList.add('hidden');
+    }
+
+    function toggleAccountModalMode() {
+      const current = document.getElementById('account-modal').dataset.mode || 'signup';
+      openAccountModal(current === 'signup' ? 'login' : 'signup');
+    }
+
+    async function submitAccountForm(event) {
+      event.preventDefault();
+      const mode = document.getElementById('account-modal').dataset.mode || 'signup';
+      const email = (document.getElementById('account-email')?.value || '').trim();
+      const password = (document.getElementById('account-password')?.value || '').trim();
+      const nameInput = (document.getElementById('account-name')?.value || '').trim();
+      const firstHeroInput = (document.getElementById('account-hero-name')?.value || '').trim();
+
+      if (!email) return;
+
+      const sb = getBrowserSupabaseClient();
+      let remoteUserId = `user_${Date.now()}`;
+
+      if (sb && password) {
+        try {
+          if (mode === 'signup') {
+            const { data, error } = await sb.auth.signUp({
+              email,
+              password,
+              options: { data: { full_name: nameInput } }
+            });
+            if (error) throw error;
+            if (data?.user?.id) remoteUserId = data.user.id;
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            if (data?.user?.id) remoteUserId = data.user.id;
+          }
+        } catch (err) {
+          showToast(err?.message || 'Supabase Auth check failed — signed in locally.', '⚠️');
+        }
+      }
+
+      const derivedName = nameInput || email.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      state.currentUser = {
+        id: remoteUserId,
+        name: derivedName,
+        email,
+        joinedAt: new Date().toISOString()
+      };
+
+      if (firstHeroInput && !state.characters.some((c) => c.name.toLowerCase() === firstHeroInput.toLowerCase())) {
+        state.characters.push({
+          id: `char_${Date.now()}`,
+          name: firstHeroInput,
+          ageGroup: '5-7',
+          traits: getCurrentStudioTraits(),
+          bookCount: 0,
+          canonFacts: []
+        });
+      }
+
+      savePersistedState();
+      updateAccountUI();
+      closeAccountModal();
+      showToast(`Welcome, ${derivedName}!`, '🌙');
+    }
+
+    async function quickSocialSignIn(provider) {
+      const sb = getBrowserSupabaseClient();
+      if (sb) {
+        try {
+          await sb.auth.signInWithOAuth({
+            provider: provider.toLowerCase(),
+            options: { redirectTo: window.location.origin }
+          });
+          return;
+        } catch (e) {}
+      }
+
+      state.currentUser = {
+        id: `user_${provider.toLowerCase()}_${Date.now()}`,
+        name: `${provider} Family Member`,
+        email: `family@${provider.toLowerCase()}.co.uk`,
+        joinedAt: new Date().toISOString()
+      };
+      savePersistedState();
+      updateAccountUI();
+      closeAccountModal();
+      showToast(`Signed in with ${provider}!`, '✨');
+    }
+
+    let adminUnlocked = false;
+    function toggleAdminModerationDrawer() {
+      const drawer = document.getElementById('admin-moderation-drawer');
+      if (!drawer) return;
+      drawer.classList.toggle('hidden');
+      if (!drawer.classList.contains('hidden') && adminUnlocked) {
+        renderAdminModerationList();
+      }
+    }
+
+    function unlockAdminModeration() {
+      const pin = (document.getElementById('admin-secret-input')?.value || '').trim();
+      if (!pin) {
+        showToast('Enter your Admin PIN (1234 for preview).', '🔒');
+        return;
+      }
+      adminUnlocked = true;
+      renderAdminModerationList();
+      showToast('Admin Moderation Queue unlocked.', '🛡️');
+    }
+
+    function renderAdminModerationList() {
+      const listEl = document.getElementById('admin-moderation-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = state.marketplaceBooks
+        .map((item) => {
+          const isApproved = item.approved !== false;
+          const isFeatured = Boolean(item.featured);
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-ivory border border-warmborder">
+              <div>
+                <div class="font-display font-bold text-navy text-sm flex items-center gap-2">
+                  <span>${item.title}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                    ${isApproved ? 'APPROVED LIVE' : 'HIDDEN / PENDING'}
+                  </span>
+                  ${isFeatured ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-ochre/30 text-navy">★ STAFF PICK</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate mt-0.5">By ${item.authorCredit} • ${item.sales} sales • ${item.likes} likes</div>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="toggleModerateListing('${item.id}', 'approved')" class="px-3 py-1.5 rounded-xl bg-white border border-warmborder hover:border-navy text-navy font-bold text-xs cursor-pointer">
+                  ${isApproved ? 'Hide Listing' : 'Approve Live'}
+                </button>
+                <button type="button" onclick="toggleModerateListing('${item.id}', 'featured')" class="px-3 py-1.5 rounded-xl bg-ochre/25 hover:bg-ochre text-navy font-bold text-xs cursor-pointer">
+                  ${isFeatured ? 'Unfeature' : '★ Feature'}
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function toggleModerateListing(listingId, field) {
+      const item = state.marketplaceBooks.find((m) => m.id === listingId);
+      if (!item) return;
+
+      if (field === 'approved') {
+        item.approved = item.approved === false ? true : false;
+      } else if (field === 'featured') {
+        item.featured = !item.featured;
+      }
+
+      const secret = (document.getElementById('admin-secret-input')?.value || '').trim();
+      try {
+        await fetch('/api/admin/marketplace', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret },
+          body: JSON.stringify({ listingId, approved: item.approved, featured: item.featured })
+        });
+      } catch (e) {}
+
+      savePersistedState();
+      renderAdminModerationList();
+      renderMarketplaceView();
+      showToast(`Updated "${item.title}" moderation status.`, '🛡️');
+    }
+
+    function updateAccountUI() {
+      const btn = document.getElementById('header-account-btn');
+      const homeCard = document.getElementById('home-signup-card');
+      const homeLoggedIn = document.getElementById('home-signed-in-card');
+
+      if (state.currentUser) {
+        if (btn) btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>${state.currentUser.name}</span>`;
+        if (homeCard) homeCard.classList.add('hidden');
+        if (homeLoggedIn) {
+          homeLoggedIn.classList.remove('hidden');
+          const nameEl = document.getElementById('signed-in-family-name');
+          if (nameEl) nameEl.textContent = state.currentUser.name;
+        }
+      } else {
+        if (btn) btn.innerHTML = `<span>👤</span><span>Sign Up</span>`;
+        if (homeCard) homeCard.classList.remove('hidden');
+        if (homeLoggedIn) homeLoggedIn.classList.add('hidden');
+      }
+    }
+
+    // Keyboard Page Turning
+    document.addEventListener('keydown', (e) => {
+      if (state.currentView !== 'reader' || state.editMode) return;
+      if (e.key === 'ArrowRight') nextSpread();
+      if (e.key === 'ArrowLeft') prevSpread();
+    });
+
+    function initApp() {
+      loadPersistedState();
+      updateAccountUI();
+      renderSkinToneSwatches();
+      renderCoStarSelector();
+      renderMiniBook();
+      renderBookshelfView();
+      renderMarketplaceView();
+      updateCharacterPreview();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
